@@ -7,7 +7,8 @@
 - Migration forja_private_state aplicada com sucesso em banco inicialmente vazio.
 - Verificação de segurança Supabase concluída sem alertas.
 - Configuração local .env contém apenas URL e chave publicável; arquivo ignorado pelo Git.
-- Destino de frontend planejado: https://honoriowork.github.io/FORJA/ (ainda não publicado).
+- Frontend publicado e verificado: https://honoriowork.github.io/FORJA/
+- Workflow 47338955725 concluído com sucesso; demonstração online aberta e conferida.
 - Teste no PostgreSQL hospedado passou: isolamento A/B, transferência de proprietário e acesso anônimo. Dados sintéticos revertidos por ROLLBACK.
 - GitHub recebeu somente URL e chave publicável. Cadastro desativado por VITE_AUTH_ENABLED=false até validar Auth e SMTP.
 - O navegador entrou em outra organização Supabase (mhyfgygwhaljkuwgwais); não foi criado outro projeto.
