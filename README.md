@@ -1,5 +1,7 @@
 # FORJA — piloto brasileiro
 
+Repositório: https://github.com/HonorioWork/FORJA. Estado atual em [DEPLOYMENT-STATUS.md](DEPLOYMENT-STATUS.md). Contas reais desativadas até validação de e-mail; demonstração independente.
+
 PWA responsiva em português, com preto obsidiana, grafite e dourado. Código próprio sob proposta **AGPL-3.0-only** (texto em `LICENSE`; confirmar a adoção antes da primeira publicação). Sem conta proprietária de IA e sem chamadas a modelos externos.
 
 ## Rodar

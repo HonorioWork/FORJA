@@ -1,5 +1,7 @@
 # Configurar o piloto
 
+O projeto hospedado já existe e a migration já foi aplicada: consulte `DEPLOYMENT-STATUS.md`. Após validar e-mails, definir `VITE_AUTH_ENABLED=true` no ambiente local e nas Repository Variables e recompilar. Sem essa opção o site serve apenas a demonstração.
+
 ## 1. Identificar destino
 
 Antes de qualquer implantação, registrar organização/projeto Supabase e proprietário/nome do repositório GitHub. Não reutilizar projeto existente sem revisar tabelas e políticas. A migration cria `public.forja_state`; colidir com uma tabela existente interrompe a operação em vez de substituí-la.
