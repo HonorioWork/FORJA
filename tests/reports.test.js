@@ -1,0 +1,4 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';
+import {initialState} from '../src/domain.js';import {weeklyReport,calendarICS,monthDates} from '../src/reports.js';
+test('reports distinguish missing data and compare actual weeks',()=>{const s=initialState();s.checks.a={date:'2026-12-04',done:true,id:'abs'};s.checks.b={date:'2026-11-27',done:false,id:'food'};const r=weeklyReport(s,'2026-12-04');assert.equal(r.current.completed,1);assert.equal(r.previous.completed,0);assert.equal(r.current.studyMinutes,0);assert.equal(r.missing.length,2);});
+test('calendar handles leap years and escapes event text',()=>{assert.equal(monthDates(2028,2).length,29);assert.equal(monthDates(2027,2).length,28);assert.throws(()=>monthDates(2027,13));const s=initialState();s.goal.title='Estudar\nBEGIN:VEVENT';assert.match(calendarICS(s),/SUMMARY:Estudar\\nBEGIN:VEVENT/);});

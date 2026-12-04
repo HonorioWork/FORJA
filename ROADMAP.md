@@ -1,0 +1,25 @@
+# FORJA 0.2 — matriz de entrega
+
+Estado: alpha incremental, não é entrega integral dos 17 RF.
+
+| RF | Estado real nesta revisão | Falta |
+| --- | --- | --- |
+| 01 Estudos | Lista sequencial, confirmação explícita, notas, sessões persistidas | Validar catálogo, módulos oficiais, unificar objetivo anterior/agenda, prazos por curso |
+| 02 Certificados | Pendente | Storage privado, validação, competências, exportação |
+| 03 XP | Pendente | Ledger transacional e cálculo no servidor |
+| 04 Férias | Base 0.1 preservada | Períodos completos, pausas seletivas, incidentes com duração |
+| 05 Relatórios | Resumo sob demanda de registros e comparação | Agendamento sexta, sono, consistência com metas históricas |
+| 06 Diário | Pendente | CRUD privado, consentimento IA |
+| 07 Notificações | Pendente | Push, backend, silêncio e desktop |
+| 08 Google Agenda | Pendente | OAuth backend, credenciais, sincronização incremental |
+| 09 Foco | Implementado básico | Validação visual/dispositivos, vínculo com metas diárias |
+| 10 Carreira | Empresa/cargo/link/situação/histórico | Demais campos, filtros, metas e lembretes |
+| 11 Offline | Cache público da 0.1 | IndexedDB, fila, conflitos e limpeza |
+| 12 Calendário | Exportação de prazo ICS e utilitário de mês | Visualizações e fusos personalizáveis |
+| 13 Mural | Impressão 0.1 preservada | A3, ocultação e rotina personalizada |
+| 14 Backup | JSON, CSV, ICS e impressão existentes | Importação validada, ZIP, exclusão de conta |
+| 15 Desktop | Pendente | Tauri, toolchain, CI e executável |
+| 16 Assinatura | Pesquisa inicial | Chaves updater seguras, solicitação SignPath e assinatura real |
+| 17 IA | Motor local preservado | Gateway, modelo, RAG, implantação e benchmark |
+
+Nenhum serviço novo contratado. Nenhum acesso ao notebook identificado; LiveKit não foi alterado.

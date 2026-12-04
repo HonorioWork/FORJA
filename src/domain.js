@@ -12,6 +12,7 @@ export function tasksFor(s, date=dayKey()) {
   const gentle=s.returnDate && date>=s.returnDate && weekdays(s.returnDate,date)<=3;
   if([1,3,5].includes(weekday)) base.push({id:'pushups',group:'saude',time:'Movimento',title:`Flexões · ${gentle?'1':'2'} × 5`,detail:gentle?'Retorno gradual':'No seu ritmo'},{id:'abs',group:'saude',time:'Movimento',title:`Abdominais · ${gentle?'1':'2'} × 10`,detail:'Sem compensar treinos anteriores'});
   const done=completedLessons(s);
+  if(s.journey?.track){if(!s.events.some(e=>e.date===date&&e.type==='Imprevisto aprovado'))base.push({id:'cisco-study',group:'estudos',time:'10h–11h',title:'Meta diária de estudo',detail:s.goal.title});return base;}
   const existing=Object.values(s.checks).filter(x=>x.date===date && x.goalId===s.goal.id && x.lesson!==undefined);
   for(const item of existing) base.push(item);
   const paused=s.events.some(e=>e.date===date && e.type==='Imprevisto aprovado');
