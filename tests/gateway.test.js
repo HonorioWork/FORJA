@@ -1,6 +1,6 @@
 import {test} from 'node:test';import assert from 'node:assert/strict';
 import {createGateway,validateAnswer} from '../infra/ai/gateway.mjs';
-import {createModelProvider} from '../infra/ai/providers.mjs';
+import {createModelProvider,observedLanguageMix} from '../infra/ai/providers.mjs';
 test('AI rejects invalid response schema and executable fields',()=>{assert.throws(()=>validateAnswer({text:'ok',sql:'delete'}));assert.throws(()=>validateAnswer({text:'x'.repeat(4001)}));assert.deepEqual(validateAnswer({text:'Olá'}).actions,[]);});
 test('gateway checks origin, session and explicit consent before generating',async()=>{
  let calls=0;const server=createGateway({origin:'https://forja.test',authenticate:async token=>token==='valid'?{id:'a'}:null,generate:async()=>{calls++;return {text:'Teste'};}});
@@ -17,4 +17,13 @@ test('llama.cpp requests stay on loopback and use private model auth',async()=>{
   return new Response(JSON.stringify({choices:[{message:{content:'<think>privado</think>Pratique uma função simples.'}}]}));
  }});
  assert.deepEqual(await provider.generate('Como estudar?',{metrics:{studyMinutes:25}}),{text:'Pratique uma função simples.'});
+});
+
+test('language guard rejects observed code switching but allows technical names and code',()=>{
+ assert.equal(observedLanguageMix('Escreva um exemplo para someone new.'),true);
+ assert.equal(observedLanguageMix('A resposta é: 中文.'),true);
+ assert.equal(observedLanguageMix("A study is not just about knowledge, it's about the journey of learning."),true);
+ assert.equal(observedLanguageMix('Para organizar tus tarefas, lists your tasks.'),true);
+ assert.equal(observedLanguageMix('Pratique com uma função small.'),true);
+ assert.equal(observedLanguageMix('Pratique JavaScript e teste um `button` com Playwright.'),false);
 });

@@ -10,7 +10,8 @@ import {setTimeout as wait} from 'node:timers/promises';
 import {createGateway} from '../infra/ai/gateway.mjs';
 import {createModelProvider} from '../infra/ai/providers.mjs';
 
-const [binary,model,question='Em português, sugira uma atividade curta para começar a estudar hoje.']=process.argv.slice(2);
+const [binary,model,...questions]=process.argv.slice(2);
+if(!questions.length)questions.push('Em português, sugira uma atividade curta para começar a estudar hoje.');
 if(!binary||!model)throw Error('Informe o executável llama-server e o GGUF verificado.');
 if(freemem()<2.5*1024**3)throw Error('São necessários ao menos 2,5 GiB livres para iniciar o teste.');
 const listener=createServer();
@@ -54,13 +55,20 @@ try {
  const loadSeconds=(performance.now()-started)/1000;
  await new Promise((resolve,reject)=>gateway.once('error',reject).listen(0,'127.0.0.1',resolve));
  const address=`http://127.0.0.1:${gateway.address().port}`;
- const call=performance.now();
- const response=await fetch(`${address}/answer`,{method:'POST',signal:AbortSignal.timeout(95000),headers:{Origin:origin,Authorization:'Bearer smoke','Content-Type':'application/json'},body:JSON.stringify({consent:true,question,metrics:{studyMinutes:25,vacation:false}})});
- const answer=await response.json();
- assert.equal(response.status,200,JSON.stringify({answer,stderr}));
- assert.equal(answer.model,'deepseek-r1:1.5b');
- assert.notEqual(answer.text.trim().toLowerCase(),question.trim().toLowerCase(),'O modelo repetiu a pergunta sem responder.');
- console.log(JSON.stringify({engine:answer.engine,model:answer.model,loadSeconds,answerSeconds:(performance.now()-call)/1000,systemMemoryDeltaMiB:Math.round((before-freemem())/1024**2),response:answer.text,session:'synthetic'},null,2));
+ const results=[];
+ for(const question of questions){
+  const call=performance.now();
+  const metrics=/progresso/i.test(question)?{studyMinutes:25,vacation:false}:undefined;
+  const response=await fetch(`${address}/answer`,{method:'POST',signal:AbortSignal.timeout(95000),headers:{Origin:origin,Authorization:'Bearer smoke','Content-Type':'application/json'},body:JSON.stringify({consent:true,question,metrics})});
+  const answer=await response.json();
+  if(response.ok){
+   assert.equal(answer.model,'deepseek-r1:1.5b');
+   assert.notEqual(answer.text.trim().toLowerCase(),question.trim().toLowerCase(),'O modelo repetiu a pergunta sem responder.');
+  }
+  results.push({question,status:response.status,answerSeconds:(performance.now()-call)/1000,answer:answer.text??answer.error});
+ }
+ console.log(JSON.stringify({engine:'llama.cpp',model:'deepseek-r1:1.5b',loadSeconds,systemMemoryDeltaMiB:Math.round((before-freemem())/1024**2),results,session:'synthetic'},null,2));
+ assert.ok(results.some(result=>result.status===200),'Nenhuma resposta do modelo foi aceita.');
 }finally{
  if(gateway.listening)await new Promise(resolve=>gateway.close(resolve));
  if(child.exitCode===null)child.kill();
