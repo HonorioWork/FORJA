@@ -1,4 +1,4 @@
-import {addDays, dateOf, tasksFor} from './domain.js';
+import {addDays, dateOf, dayKey, tasksFor} from './domain.js';
 import {journey} from './journey.js';
 import {monthDates} from './reports.js';
 
@@ -12,7 +12,7 @@ export function validCalendarDate(date) {
 }
 
 export function zonedDay(timestamp, timeZone = defaultZone) {
-  return new Intl.DateTimeFormat('sv-SE',{timeZone,year:'numeric',month:'2-digit',day:'2-digit'}).format(timestamp);
+  return dayKey(timestamp,timeZone);
 }
 
 export function setCalendarZone(state, zone) {

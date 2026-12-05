@@ -1,5 +1,13 @@
 # Alterações
 
+## 0.2.0-alpha.2
+- Foco offline com fila por conta, resolução de conflitos e sessões idempotentes.
+- Backup ZIP de dados e certificados, além de importação JSON validada de marcações e sessões.
+- Prazos e módulos pessoais por curso, data civil compartilhada entre calendário, rotina e sessões.
+- Metas profissionais e lembretes optativos enquanto o app estiver aberto.
+- Forja IA com endpoint HTTPS opcional, consentimento por pergunta e fallback local.
+- Bandeja e inicialização opcional em Tauri. Compilação e assinatura separadas.
+
 ## 0.2.0-alpha.1 — em desenvolvimento
 - Edição de dados dos certificados com permissões limitadas aos campos editáveis.
 - Reabertura offline da rotina com cópia mínima por conta e sessão válida.

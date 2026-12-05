@@ -1,4 +1,4 @@
-import {dayKey} from './domain.js';
+import {addDays,dateOf,dayKey,tasksFor} from './domain.js';
 
 // Estimates supplied by the pilot; completion always requires explicit confirmation.
 export const courses = [
@@ -11,8 +11,40 @@ export const statuses=['oportunidade','candidatura enviada','análise','entrevis
 export function journey(s){return s.journey??{completed:[],sessions:[],applications:[],notes:{},timer:null};}
 export function activeCourse(s){return courses.find(c=>!journey(s).completed.includes(c.id))??null;}
 function update(s,fn){const next=structuredClone(s);next.journey=structuredClone(journey(s));fn(next.journey);return next;}
-export function activateTrack(s){const next=update(s,j=>{j.track=true;});next.goal={...next.goal,title:activeCourse(next)?.title??'Trilha Cisco concluída'};return next;}
-export function completeCourse(s,id){if(activeCourse(s)?.id!==id)throw Error('Conclua o curso ativo antes de avançar.');if(journey(s).timer)throw Error('Finalize o foco antes de concluir o curso.');const next=update(s,j=>j.completed.push(id));if(journey(s).track)next.goal.title=activeCourse(next)?.title??'Trilha Cisco concluída';return next;}
+const courseDay = s=>dayKey(new Date(),s.timeZone??'America/Sao_Paulo');
+function scheduleActiveCourse(state,date) {
+ const course=activeCourse(state);
+ if(!course){state.goal.title='Trilha Cisco concluída';return state;}
+ state.journey.plans??={};
+ let due=date;
+ for(let days=0;days<course.hours;){due=addDays(due,1);if(![0,6].includes(dateOf(due).getDay()))days++;}
+ const suggested=course.id==='it-support'&&due<'2027-01-29'?'2027-01-29':due;
+ const plan=state.journey.plans[course.id]??={deadline:suggested,modules:[],done:[]};
+ state.goal={...state.goal,title:course.title,deadline:plan.deadline};
+ return state;
+}
+export function activateTrack(s,date=courseDay(s)){return scheduleActiveCourse(update(s,j=>{j.track=true;}),date);}
+export function completeCourse(s,id,date=courseDay(s)){
+ if(activeCourse(s)?.id!==id)throw Error('Conclua o curso ativo antes de avançar.');
+ if(journey(s).timer)throw Error('Finalize o foco antes de concluir o curso.');
+ const next=update(s,j=>j.completed.push(id));
+ return journey(s).track?scheduleActiveCourse(next,date):next;
+}
+export function editCoursePlan(s,deadline,moduleList){
+ const course=activeCourse(s);
+ const due=new Date(`${deadline}T00:00:00Z`);
+ if(!course||!/^\d{4}-\d{2}-\d{2}$/.test(deadline)||!Number.isFinite(+due)||due.toISOString().slice(0,10)!==deadline)throw Error('Informe um prazo válido para o curso ativo.');
+ const modules=[...new Set(String(moduleList).split('\n').map(item=>item.trim()).filter(Boolean))];
+ if(modules.length>60||modules.some(item=>item.length>120))throw Error('Use até 60 itens com no máximo 120 caracteres cada.');
+ const next=update(s,j=>{j.plans??={};j.plans[course.id]={deadline,modules,done:(j.plans[course.id]?.done??[]).filter(item=>modules.includes(item))};});
+ next.goal.deadline=deadline;
+ return next;
+}
+export function markCourseModule(s,index,done){
+ const course=activeCourse(s), plan=journey(s).plans?.[course?.id], module=plan?.modules[index];
+ if(!module)throw Error('Módulo não encontrado.');
+ return update(s,j=>{const value=j.plans[course.id];const marked=new Set(value.done);if(done)marked.add(module);else marked.delete(module);value.done=[...marked];});
+}
 export function timerStart(s,minutes,now=Date.now()){
  if(!Number.isInteger(minutes)||minutes<1||minutes>180)throw Error('Escolha entre 1 e 180 minutos.');
  if(journey(s).timer)throw Error('Finalize a sessão atual primeiro.');
@@ -22,7 +54,14 @@ export function timerStart(s,minutes,now=Date.now()){
 export function elapsed(timer,now=Date.now()){return Math.min(timer.targetMs,Math.max(0,timer.elapsedMs+(timer.startedAt===null?0:Math.max(0,now-timer.startedAt))));}
 export function timerPause(s,now=Date.now()){return update(s,j=>{if(!j.timer)throw Error('Sem sessão ativa.');j.timer.elapsedMs=elapsed(j.timer,now);j.timer.startedAt=null;});}
 export function timerResume(s,now=Date.now()){return update(s,j=>{if(!j.timer||j.timer.startedAt!==null)throw Error('Sessão não está pausada.');j.timer.startedAt=now;});}
-export function timerFinish(s,now=Date.now()) {const next=update(s,j=>{if(!j.timer)return;const t=j.timer;if(!j.sessions.some(x=>x.id===t.id))j.sessions.push({id:t.id,courseId:t.courseId,milliseconds:elapsed(t,now),date:dayKey(new Date(now))});j.timer=null;});const date=dayKey(new Date(now));const total=journey(next).sessions.filter(x=>x.date===date).reduce((n,x)=>n+x.milliseconds,0);if(journey(next).track&&total>=3600000)next.checks[`${date}:cisco-study`]={id:'cisco-study',date,done:true,title:'Meta diária de estudo',group:'estudos',time:'10h–11h',detail:next.goal.title};return next;}
+export function timerFinish(s,now=Date.now()) {
+ const date=dayKey(new Date(now),s.timeZone??'America/Sao_Paulo');
+ const next=update(s,j=>{if(!j.timer)return;const t=j.timer;if(!j.sessions.some(x=>x.id===t.id))j.sessions.push({id:t.id,courseId:t.courseId,milliseconds:elapsed(t,now),date});j.timer=null;});
+ const total=journey(next).sessions.filter(x=>x.date===date).reduce((n,x)=>n+x.milliseconds,0);
+ const task=total>=3600000?tasksFor(next,date).find(item=>item.id==='cisco-study'):null;
+ if(task)next.checks[`${date}:${task.id}`]={...task,date,done:true};
+ return next;
+}
 export function courseNote(s,text){if(text.length>10000)throw Error('Anotação muito longa.');return update(s,j=>{j.notes[activeCourse(s).id]=text;});}
 function applicationFields(fields){
  const company=String(fields.company??'').trim(),role=String(fields.role??'').trim();

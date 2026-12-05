@@ -1,4 +1,5 @@
 import {tasksFor} from './domain.js';
+import {activeCourse,journey} from './journey.js';
 
 const dbName='forja-checklist-v1';
 
@@ -66,7 +67,23 @@ export async function pendingChecks(owner) {
 }
 
 export function queueCheck(owner, date, taskId, before, after, version) {
-  return transaction('readwrite',store=>store.put({id:crypto.randomUUID(),owner,date,taskId,before,after,version,order:performance.timeOrigin+performance.now()}));
+  return queueOperation(owner,version,{date,taskId,before,after});
+}
+
+function queueOperation(owner,version,operation) {
+  return transaction('readwrite',store=>store.put({...operation,id:crypto.randomUUID(),owner,version,order:performance.timeOrigin+performance.now()}));
+}
+
+export function queueFocus(owner,version,state,next) {
+  const before=journey(state).timer??null;
+  const after=journey(next).timer??null;
+  const session=before&&!after?journey(next).sessions.find(item=>item.id===before.id):null;
+  const taskId='cisco-study';
+  const key=session?`${session.date}:${taskId}`:'';
+  const checkBefore=state.checks[key]?.done??null;
+  const checkAfter=next.checks[key]?.done??null;
+  const check=checkBefore===checkAfter?null:{date:session.date,taskId,before:checkBefore,after:checkAfter};
+  return queueOperation(owner,version,{type:'focus',before,after,session,check,courseId:activeCourse(state)?.id});
 }
 
 export function clearChecks(operations) {
@@ -92,4 +109,30 @@ export function replayChecks(payload, operations) {
     result={...result,checks:{...result.checks,[`${date}:${taskId}`]:{...task,date,done:after}}};
   }
   return result;
+}
+
+const timerFields=['id','courseId','targetMs','elapsedMs','startedAt'];
+const sameTimer=(a,b)=>!a||!b?!a&&!b:timerFields.every(field=>a[field]===b[field]);
+
+export function replayOffline(payload,operations) {
+  const focus=operations.filter(item=>item.type==='focus');
+  const checks=operations.flatMap(item=>item.type==='focus'?(item.check?[item.check]:[]):[item]);
+  if(!focus.length)return replayChecks(payload,checks);
+  const conflict=()=>Error('O cronômetro mudou em outro dispositivo. Revise a fila local antes de sincronizar.');
+  const current=journey(payload), final=focus.at(-1).after;
+  const finished=focus.flatMap(item=>item.session?[item.session]:[]);
+  const byId=new Map(current.sessions.map(session=>[session.id,session]));
+  for(const session of finished){
+    const saved=byId.get(session.id);
+    if(saved&&(saved.date!==session.date||saved.courseId!==session.courseId||saved.milliseconds!==session.milliseconds))throw conflict();
+  }
+  if(sameTimer(current.timer,final)&&finished.every(item=>byId.has(item.id)))return replayChecks(payload,checks);
+  if(!sameTimer(current.timer,focus[0].before))throw conflict();
+  let previous=current.timer;
+  for(const item of focus){
+    if(!sameTimer(item.before,previous)||item.courseId!==activeCourse(payload)?.id)throw conflict();
+    previous=item.after;
+  }
+  for(const session of finished)byId.set(session.id,session);
+  return replayChecks({...payload,journey:{...current,timer:final,sessions:[...byId.values()]}},checks);
 }

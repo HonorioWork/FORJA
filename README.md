@@ -2,9 +2,11 @@
 
 ## Desenvolvimento 0.2
 
-A branch `forja-0.2` contém uma **alpha incompleta**, com trilha sequencial, foco, carreira, diário privado, exportações e preparação desktop/IA. Consulte [ROADMAP.md](ROADMAP.md) para a matriz dos 17 requisitos e [PROGRESS.md](PROGRESS.md) para retomar. O site em produção continua na versão anterior até validação final.
+A branch `forja-0.2` contém a **0.2.0-alpha.2**, com trilha sequencial, foco offline, certificados, carreira, diário privado, backup ZIP e exportações. Veja [ROADMAP.md](ROADMAP.md) e [PROGRESS.md](PROGRESS.md) para os critérios pendentes. Esta revisão roda em demonstração; o site público continua na versão anterior.
 
-Verificação: `pnpm lint` (sintaxe JavaScript), `pnpm test`, `pnpm build`. Testes HTTP locais exigem permissão de loopback. Diário exige conta real; não fica disponível na demonstração. O gateway em `infra/ai/` não está conectado ao frontend. Desktop: [política e pendências de assinatura](docs/SIGNING.md).
+Verificação: `pnpm lint` (sintaxe JavaScript), `pnpm test`, `pnpm build`. Testes HTTP locais exigem permissão de loopback. Diário exige conta real. O gateway em `infra/ai/` pode ser configurado com `VITE_FORJA_AI_URL` e fica desativado por padrão. Desktop: [política e pendências de assinatura](docs/SIGNING.md).
+
+O backup ZIP contém dados e anexos privados quando há conta conectada. A importação JSON adiciona somente marcações e sessões ausentes, após confirmação. O ZIP e a importação não restauram certificados, diário, configurações ou credenciais. Guarde a exportação em local privado.
 
 Repositório: https://github.com/HonorioWork/FORJA. Estado atual em [DEPLOYMENT-STATUS.md](DEPLOYMENT-STATUS.md). Contas reais desativadas até validação de e-mail; demonstração independente.
 

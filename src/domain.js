@@ -1,4 +1,6 @@
-export const dayKey = (date = new Date()) => `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`;
+export const dayKey = (date = new Date(),timeZone) => timeZone
+  ? new Intl.DateTimeFormat('sv-SE',{timeZone,year:'numeric',month:'2-digit',day:'2-digit'}).format(date)
+  : `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`;
 export const dateOf = s => new Date(`${s}T12:00:00`);
 export const addDays = (s, n) => { const d=dateOf(s); d.setDate(d.getDate()+n); return dayKey(d); };
 export const weekdays = (from,to) => { let n=0; for(let d=from; d<=to; d=addDays(d,1)) if(![0,6].includes(dateOf(d).getDay())) n++; return n; };

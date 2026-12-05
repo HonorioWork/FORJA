@@ -1,6 +1,6 @@
 # Servidor experimental — não implantado
 
-O gateway é independente do frontend. A aplicação continua usando regras locais. Não existe RAG ou modelo conectado nesta revisão.
+O gateway é independente do frontend. A aplicação usa regras locais por padrão. Um build que defina `VITE_FORJA_AI_URL=https://HOST/answer` oferece ao usuário autenticado a opção de enviar somente a pergunta, mediante consentimento específico. Publicar esse valor exige endpoint administrado, configuração HTTPS e revisão de origem. O aplicativo recusa redirecionamentos e volta às regras locais se o gateway falhar. Não existe RAG ou implantação de modelo validada nesta revisão.
 
 O serviço escuta apenas 127.0.0.1:8787. Valida sessão no Supabase com getUser, restringe origem, exige consentimento por chamada, limita mensagens, concorrência e frequência, e valida saída {text}. Não recebe diário ou perfil, não executa ferramentas, não altera dados e não registra perguntas/tokens. Sessões e autenticação precisam de teste real antes de exposição pública. O limitador é por processo: executar uma única instância; aplicar limite adicional por IP no proxy HTTPS antes de autenticar.
 

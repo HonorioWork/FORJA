@@ -1,25 +1,25 @@
 # FORJA 0.2 — matriz de entrega
 
-Estado: alpha incremental, não é entrega integral dos 17 RF.
+Versão 0.2.0-alpha.2. A validação integral depende dos itens abaixo.
 
-| RF | Estado real nesta revisão | Falta |
+| RF | Estado | Implementado e pendência |
 | --- | --- | --- |
-| 01 Estudos | Lista sequencial, confirmação explícita, notas, sessões persistidas | Validar catálogo, módulos oficiais, unificar objetivo anterior/agenda, prazos por curso |
-| 02 Certificados | Cadastro, edição de metadados, competências, resumo profissional, upload e download privados; RLS e edição A/B verificadas no banco | Testar upload, download e exclusão com conta real; ZIP |
-| 03 XP | Livro de XP transacional no Postgres, pontos e histórico por usuário; repetição testada local e remotamente | Validar interface com conta real e módulos Cisco; metas semanais personalizáveis e sem penalização por pausas |
-| 04 Férias | Pausas seletivas, histórico de períodos, retorno aprovado e imprevistos de estudo com início e duração | Planejar projetos pendentes, até 30 min extras e seleção de outras tarefas afetadas |
-| 05 Relatórios | Janela encerrada na sexta, comparação e taxa de marcações excluindo pausas | Agendamento, sono real e consistência sobre metas planejadas com histórico |
-| 06 Diário | CRUD e consentimento por registro; exportação JSON; bloqueado na demonstração | Teste ponta a ponta com conta real; IA não consome o diário |
-| 07 Notificações | Pendente | Push, backend, silêncio e desktop |
-| 08 Google Agenda | Pendente | OAuth backend, credenciais, sincronização incremental |
-| 09 Foco | Implementado básico | Validação visual/dispositivos, vínculo com metas diárias |
-| 10 Carreira | Cadastro e edição dos dados, busca por empresa/cargo, filtro por situação e histórico de situação | Metas profissionais, lembretes e teste de interface com conta real |
-| 11 Offline | Cache público, cópia mínima da rotina para reabrir com sessão válida, fila IndexedDB por conta, conflito e descarte | Teste no navegador autenticado; iniciar, pausar e registrar sessões offline |
-| 12 Calendário | Dia, semana, mês e ano; edição/exclusão de eventos manuais; feriados nacionais fixos desde 2026; ICS de prazo | Feriados móveis e locais, integração Google e fuso compartilhado com rotina/sessões |
-| 13 Mural | Semana escolhida, horários e marcações, A4/A3 em preto e branco, ocultação de estudo/saúde/marcações | Validar prévia A3 e impressora física; rotina piloto completa |
-| 14 Backup | JSON, CSV, ICS e impressão existentes | Importação validada, ZIP, exclusão de conta |
-| 15 Desktop | Tauri e workflow Windows geraram instalador de teste no commit d49454d | Testar instalação, notificações, bandeja, startup e updater |
-| 16 Assinatura | Pesquisa inicial | Chaves updater seguras, solicitação SignPath e assinatura real |
-| 17 IA | Motor local preservado; gateway separado testado com autenticação simulada e serviço preparado | HTTPS, autenticação real, modelo, RAG, implantação e benchmark |
+| 01 Estudos | Parcial | Cursos sequenciais, carga histórica Cisco, prazo individual e módulos próprios. Oferta, idiomas, gratuidade e catálogo atual de módulos pendentes. |
+| 02 Certificados | Parcial | CRUD de metadados, Storage privado e ZIP. RLS A/B confirmada no Supabase. Upload/download/exclusão na interface com sessão real pendentes. |
+| 03 XP | Parcial | Pontos transacionais, níveis e histórico; repetição e RLS A/B confirmadas. Metas semanais personalizadas, XP para módulos Cisco e teste autenticado pendentes. |
+| 04 Férias | Parcial | Pausa seletiva, histórico, imprevistos com duração e aprovação da retomada. Projetos pendentes, tarefas afetadas e 30 min extras ainda pendentes. |
+| 05 Relatórios | Parcial | Comparação fechada na sexta sob demanda, com pausas excluídas. Agendamento no servidor, sono real e consistência histórica pendentes. |
+| 06 Diário | Aguardando validação externa | CRUD, consentimento, JSON e ausência no cache. Validar com contas reais; IA não lê o diário. |
+| 07 Notificações | Parcial | Avisos optativos com silêncio e pausas quando o app está aberto. Web Push de fundo, backend e notificações nativas pendentes. |
+| 08 Google Agenda | Bloqueado | Sem credenciais OAuth autorizadas; integração não conectada. |
+| 09 Foco | Parcial | Temporizador e sessões por curso online/offline, meta diária e testes de replay. Validação autenticada e em dispositivos pendente. |
+| 10 Carreira | Parcial | Cadastro, edição, filtros, histórico, metas e avisos locais. Validação autenticada e lembretes em segundo plano pendentes. |
+| 11 Offline | Parcial | PWA, cópia mínima por perfil, fila de checklist e foco, reconexão e conflitos. Teste com sessão real e perda de conexão em dispositivos pendente. |
+| 12 Calendário | Parcial | Quatro períodos, edição de eventos, feriados fixos e fuso compartilhado nas telas principais. Datas móveis/locais, recorrência e Google pendentes. |
+| 13 Mural | Parcial | A4/A3, economia de tinta e ocultação. Prévia/impresso e rotina piloto integral pendentes. |
+| 14 Backup | Parcial | JSON, CSV, ICS de prazo, impressão/PDF, ZIP e importação deduplicada de marcações e sessões. Restauração integral e exclusão de conta pendentes. |
+| 15 Desktop | Parcial | Tauri, NSIS, executável direto, bandeja e inicialização optativa configurados. Build alpha.2, instalação, notificações nativas e updater pendentes. |
+| 16 Assinatura | Bloqueado | Processo documentado. Sem chave distribuída de updater ou aprovação SignPath. |
+| 17 IA | Parcial | Regras locais, gateway opcional com Supabase e consentimento por pergunta, resposta validada. Sem acesso autorizado ao Zorin; HTTPS, modelo, RAG e memória pendentes. |
 
-Nenhum serviço novo contratado. Nenhum acesso ao notebook identificado; LiveKit não foi alterado.
+Sem novas contratações. LiveKit do RODA preservado.
