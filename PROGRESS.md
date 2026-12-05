@@ -10,6 +10,7 @@
 - Certificados: interface privada e migração aplicada ao Supabase FORJA. Bucket privado, limite de 8 MB, três políticas de arquivo e RLS de metadados verificados. PostgreSQL local testa arquivos A/B; Supabase remoto testa metadados A/B em transação revertida. Falta upload real autenticado.
 - XP: migração aplicada ao Supabase FORJA. A/B e remarcação sem duplicidade verificados em transação revertida. Os registros pessoais são autodeclarados; XP não atesta realização externa. Meta semanal inicial: estudo em cinco dias úteis.
 - Offline parcial: uma sessão já aberta pode registrar marcações sem conexão. A fila IndexedDB é separada por conta, guarda só mudanças de checklist e usa a versão atual do servidor no envio. Diário e certificados não são gravados no IndexedDB. Lint, 29 testes e build passaram. Teste da fila em navegador autenticado continua pendente.
+- Carreira: edição preserva histórico de situação; busca por empresa/cargo combinada com filtro de situação.
 - Branch `forja-0.2`, commit inicial d49454d publicado. Main/site preservados.
 - Cursos sequenciais, ativação explícita na agenda, notas, foco persistente, carreira, diário privado, CSV/ICS e resumo semanal implementados parcialmente (matriz em ROADMAP.md).
 - Em 05/12/2026, lint, 21 testes e build web passaram na revisão com diário e gateway.

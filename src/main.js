@@ -5,8 +5,9 @@ import {addCertificate, certificatePanel, certificateSummary, deleteCertificate,
 import {loadXp, xpPanel} from './xp.js';
 import {clearChecks, pendingChecks, queueCheck, replayChecks} from './offline.js';
 import {weeklyReport,calendarICS} from './reports.js';
-import {studyPanel,careerPanel} from './journey-ui.js';
-import {journey,activeCourse,activateTrack,completeCourse,timerStart,timerPause,timerResume,timerFinish,courseNote,addApplication,changeApplication,elapsed,csv} from './journey.js';
+import {studyPanel} from './journey-ui.js';
+import {careerPanel} from './career-ui.js';
+import {journey,activeCourse,activateTrack,completeCourse,timerStart,timerPause,timerResume,timerFinish,courseNote,addApplication,editApplication,changeApplication,elapsed,csv} from './journey.js';
 import './style.css';
 import {dayKey,addDays,initialState,tasksFor,toggleTask,completedLessons,returnProposal,finishVacation,approveUnexpected,studyPlan,motivation} from './domain.js';
 import {supabase,recovery,assertResult,loadState,saveState,redirectTo} from './backend.js';
@@ -20,9 +21,9 @@ const demoKey='forja:demonstracao:v1';
 let calendarView='week', calendarDate=null;
 let muralOptions=null;
 let certificates={owner:null,rows:[]}, xp={owner:null,result:null};
-let pending=0;
+let pending=0, career={};
 const ownCertificates=()=>user&&certificates.owner===user.id?certificates.rows:[];
-const panels = {Início:home, Rotina:()=>routine()+studyPanel(state)+calendarPanel(state,calendarView,calendarDate??zonedDay(new Date(),state.timeZone)), 'Forja IA':ai, Perfil:()=>profile()+offlinePanel()+xpPanel(!demo&&xp.owner===user?.id?xp.result:null)+muralPanel(date)+careerPanel(state)+diaryPanel(state,demo||!navigator.onLine)+certificatePanel(ownCertificates(),demo||!navigator.onLine?null:user?.id)};
+const panels = {Início:home, Rotina:()=>routine()+studyPanel(state)+calendarPanel(state,calendarView,calendarDate??zonedDay(new Date(),state.timeZone)), 'Forja IA':ai, Perfil:()=>profile()+offlinePanel()+xpPanel(!demo&&xp.owner===user?.id?xp.result:null)+muralPanel(date)+careerPanel(state,career)+diaryPanel(state,demo||!navigator.onLine)+certificatePanel(ownCertificates(),demo||!navigator.onLine?null:user?.id)};
 
 function offlinePanel() {
  if(demo||!user)return '';
@@ -126,7 +127,7 @@ function render(){document.documentElement.classList.toggle('reduce-motion',!!st
 }
 async function persist(next){if(busy)return;if(!demo&&pending)return message('Sincronize o checklist no Perfil antes de alterar outros dados.');busy=true;notice='';render();try{if(demo){localStorage.setItem(demoKey,JSON.stringify(next));state=next;}else{if(!navigator.onLine)throw Error('Sem conexão. Reconecte para salvar na sua conta.');const owner=user.id,row=await saveState(owner,next,version);if(user?.id!==owner)return;state=row.payload;version=row.version;}notice=demo?'Salvo nesta demonstração.':'Alteração salva.';}catch(e){notice=e.message||'Não foi possível salvar. Tente novamente.';}finally{busy=false;render();}}
 async function reload(){if(demo){state=JSON.parse(localStorage.getItem(demoKey)||'null')||initialState();return;}const owner=user.id;const row=await loadState(owner);const items=await pendingChecks(owner).catch(()=>[]);if(user?.id!==owner)return;state=row.payload;version=row.version;pending=items.length;try{state=replayChecks(state,items);}catch(error){notice=error.message;}}
-async function signout(){if(!demo&&supabase){const owner=user.id,items=await pendingChecks(owner).catch(()=>null);if(!items&&pending)throw Error('Não foi possível verificar a fila local. Tente novamente.');if(items?.length&&!window.confirm('Há alterações pendentes. Descartar a fila e sair da conta?'))return;if(items?.length)await clearChecks(items);pending=0;assertResult(await supabase.auth.signOut());}state=null;user=null;certificates={owner:null,rows:[]};pending=0;demo=false;verifiedRecovery=false;authMode='landing';notice='';proposal=null;answer=null;render();}
+async function signout(){if(!demo&&supabase){const owner=user.id,items=await pendingChecks(owner).catch(()=>null);if(!items&&pending)throw Error('Não foi possível verificar a fila local. Tente novamente.');if(items?.length&&!window.confirm('Há alterações pendentes. Descartar a fila e sair da conta?'))return;if(items?.length)await clearChecks(items);pending=0;assertResult(await supabase.auth.signOut());}state=null;user=null;certificates={owner:null,rows:[]};pending=0;career={};demo=false;verifiedRecovery=false;authMode='landing';notice='';proposal=null;answer=null;render();}
 app.addEventListener('click',async e=>{const target=e.target.closest('button');if(!target||busy)return;const action=target.dataset.action;try{
  if(target.dataset.diaryEdit&&!demo){const item=state.diary.find(x=>x.id===target.dataset.diaryEdit),form=document.querySelector('#diary-form');for(const name of ['id','date','mood','energy','text'])form.elements[name].value=item[name];form.elements.aiConsent.checked=item.aiConsent;form.elements.text.focus();return;}
  if(target.dataset.diaryDelete&&!demo){if(window.confirm('Excluir definitivamente este registro do diário?'))await persist(deleteDiary(state,target.dataset.diaryDelete));return;}
@@ -138,6 +139,7 @@ app.addEventListener('click',async e=>{const target=e.target.closest('button');i
  if(target.dataset.tab){tab=target.dataset.tab;date=dayKey();notice='';render();window.scrollTo(0,0);if(tab==='Perfil'&&user&&!demo){const owner=user.id;await Promise.all([refreshXp(owner),certificates.owner!==owner?certificateOperation(()=>{}):Promise.resolve()]);}return;}
  if(action==='sync-checks'){await syncChecks();return;}
  if(action==='discard-checks'){if(window.confirm('Descartar alterações locais e manter a versão da conta?'))await syncChecks(true);return;}
+ if(target.dataset.careerEdit||action==='career-cancel'){career.editId=target.dataset.careerEdit??null;render();document.querySelector('#career-add input')?.focus();return;}
  if(action==='cert-refresh'){await certificateOperation(()=>{});return;}
  if(action==='cert-summary'&&user&&!demo){download(certificateSummary(ownCertificates()),'text/plain','forja-resumo-profissional.txt');return;}
  if(target.dataset.certDownload&&user&&!demo){const owner=user.id,row=ownCertificates().find(item=>item.id===target.dataset.certDownload);if(row?.file_extension){const blob=await downloadCertificate(supabase,row);if(user?.id===owner)download(blob,'application/octet-stream',`certificado.${row.file_extension}`);}return;}
@@ -184,7 +186,13 @@ app.addEventListener('submit',async e=>{e.preventDefault();if(busy)return;const 
  if(e.target.id==='focus-start'){await persist(timerStart(state,Number(f.get('minutes'))));return;}
  if(e.target.id==='course-note'){await persist(courseNote(state,String(f.get('note'))));return;}
  if(e.target.id==='course-complete'){await persist(completeCourse(state,activeCourse(state).id));return;}
- if(e.target.id==='career-add'){await persist(addApplication(state,Object.fromEntries(f)));return;}
+ if(e.target.id==='career-filter'){career={...career,query:f.get('query'),status:f.get('status')};render();document.querySelector('#career-filter button')?.focus();return;}
+ if(e.target.id==='career-add'){
+  const data=Object.fromEntries(f),next=career.editId?editApplication(state,career.editId,data):addApplication(state,data);
+  await persist(next);
+  if(state===next||(!demo&&notice==='Alteração salva.')){career.editId=null;render();}
+  return;
+ }
  }catch(error){message(error.message);return;}
 
  if(e.target.id==='profile-form'){if(state.journey?.track)return message('A trilha Cisco está ativa. Conclua os cursos na Central de estudos.');const next=structuredClone(state),list=f.get('lessons').split('\n').map(x=>x.trim()).filter(Boolean);if(!list.length||list.length>100)return message('Informe de 1 a 100 conteúdos.');const changed=next.goal.title!==f.get('title')||JSON.stringify(next.goal.lessons)!==JSON.stringify(list);next.name=f.get('name').trim();next.goal={id:changed?crypto.randomUUID():next.goal.id,title:f.get('title').trim(),deadline:f.get('deadline'),lessons:list};await persist(next);return;}
@@ -206,7 +214,7 @@ document.addEventListener('keydown',e=>{if(!proposal)return;if(e.key==='Escape')
 window.addEventListener('offline',()=>message('Sem conexão. Marcações do checklist ficam pendentes neste dispositivo.'));
 window.addEventListener('online',()=>{if(user&&!demo)void syncChecks();else message('Conexão restabelecida.');});
 authMode='landing';render();
-if(supabase){supabase.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_IN'&&user&&session?.user.id!==user.id&&!demo){state=null;user=null;certificates={owner:null,rows:[]};pending=0;notice='A conta mudou em outra aba. Entre novamente ou recarregue.';authMode='login';render();}if(event==='SIGNED_OUT'&&!demo){state=null;user=null;certificates={owner:null,rows:[]};pending=0;verifiedRecovery=false;authMode='login';render();}});supabase.auth.getSession().then(async({data,error})=>{if(error)throw error;if(data.session&&!demo){user=data.session.user;await reload();render();}}).catch(e=>message(e.message));}
+if(supabase){supabase.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_IN'&&user&&session?.user.id!==user.id&&!demo){state=null;user=null;certificates={owner:null,rows:[]};pending=0;career={};notice='A conta mudou em outra aba. Entre novamente ou recarregue.';authMode='login';render();}if(event==='SIGNED_OUT'&&!demo){state=null;user=null;certificates={owner:null,rows:[]};pending=0;career={};verifiedRecovery=false;authMode='login';render();}});supabase.auth.getSession().then(async({data,error})=>{if(error)throw error;if(data.session&&!demo){user=data.session.user;await reload();render();}}).catch(e=>message(e.message));}
 if('serviceWorker' in navigator&&import.meta.env.PROD)navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`,{scope:import.meta.env.BASE_URL}).catch(()=>message('Não foi possível ativar o modo instalável neste navegador.'));
 
 function download(content,type,name){const url=URL.createObjectURL(new Blob([content],{type}));const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}

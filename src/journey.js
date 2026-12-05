@@ -24,13 +24,25 @@ export function timerPause(s,now=Date.now()){return update(s,j=>{if(!j.timer)thr
 export function timerResume(s,now=Date.now()){return update(s,j=>{if(!j.timer||j.timer.startedAt!==null)throw Error('Sessão não está pausada.');j.timer.startedAt=now;});}
 export function timerFinish(s,now=Date.now()) {const next=update(s,j=>{if(!j.timer)return;const t=j.timer;if(!j.sessions.some(x=>x.id===t.id))j.sessions.push({id:t.id,courseId:t.courseId,milliseconds:elapsed(t,now),date:dayKey(new Date(now))});j.timer=null;});const date=dayKey(new Date(now));const total=journey(next).sessions.filter(x=>x.date===date).reduce((n,x)=>n+x.milliseconds,0);if(journey(next).track&&total>=3600000)next.checks[`${date}:cisco-study`]={id:'cisco-study',date,done:true,title:'Meta diária de estudo',group:'estudos',time:'10h–11h',detail:next.goal.title};return next;}
 export function courseNote(s,text){if(text.length>10000)throw Error('Anotação muito longa.');return update(s,j=>{j.notes[activeCourse(s).id]=text;});}
-export function addApplication(s,fields){
+function applicationFields(fields){
  const company=String(fields.company??'').trim(),role=String(fields.role??'').trim();
  if(!company||!role||company.length>160||role.length>160)throw Error('Informe empresa e cargo (até 160 caracteres).');
  if(fields.link&&!/^https:\/\//i.test(fields.link))throw Error('Use um link HTTPS.');
  const extra={};for(const name of ['salary','modality','location','nextStep','notes']){extra[name]=String(fields[name]??'').trim();if(extra[name].length>(name==='notes'?4000:200))throw Error('Campo muito longo.');}
  const date=String(fields.date||dayKey());if(!/^\d{4}-\d{2}-\d{2}$/.test(date))throw Error('Data inválida.');
- return update(s,j=>j.applications.push({id:crypto.randomUUID(),company,role,link:String(fields.link??''),...extra,status:'oportunidade',date,history:[]}));
+ return {company,role,link:String(fields.link??'').trim(),...extra,date};
+}
+export function addApplication(s,fields){
+ const values=applicationFields(fields);
+ return update(s,j=>j.applications.push({id:crypto.randomUUID(),...values,status:'oportunidade',history:[]}));
+}
+export function editApplication(s,id,fields){
+ const values=applicationFields(fields);
+ return update(s,j=>{const entry=j.applications.find(item=>item.id===id);if(!entry)throw Error('Candidatura não encontrada.');Object.assign(entry,values);});
+}
+export function filterApplications(s,status,query){
+ const needle=String(query??'').trim().toLocaleLowerCase('pt-BR');
+ return journey(s).applications.filter(item=>(!status||item.status===status)&&(!needle||`${item.company} ${item.role}`.toLocaleLowerCase('pt-BR').includes(needle)));
 }
 export function changeApplication(s,id,status){if(!statuses.includes(status))throw Error('Situação inválida.');return update(s,j=>{const a=j.applications.find(x=>x.id===id);if(!a)throw Error('Candidatura não encontrada.');if(a.status!==status){a.history.push({from:a.status,to:status,date:dayKey()});a.status=status;}});}
 export function csv(s){const cell=v=>'"'+String(v??'').replace(/^[=+@\-]/,"'$&").replaceAll('"','""')+'"';return [['data','atividade','concluída'],...Object.values(s.checks).map(x=>[x.date,x.title,x.done?'sim':'não'])].map(r=>r.map(cell).join(',')).join('\r\n');}
