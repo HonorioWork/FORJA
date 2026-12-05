@@ -5,7 +5,8 @@
 - Projeto ativo da Beta `cstgmvifksyingwsocvl`, criado em São Paulo na organização Work. As quatro migrações foram executadas e a API confirmou cadastro público fechado.
 - Login real do piloto, sincronização da agenda privada e ativação da trilha Cisco confirmados no novo banco. Teste A/B com rollback validou isolamento de estado, certificados, Storage e XP.
 - Recuperação por e-mail adiada. O gateway DeepSeek segue opcional, e o motor de regras locais funciona sem servidor de IA.
-- O build web autenticado passou, mas a troca das variáveis do GitHub requisitou uma confirmação de identidade. Pages e Windows aguardam a configuração nova e os respectivos workflows.
+- GitHub Actions passou a usar o Supabase Work. [Site publicado e verificado](https://honoriowork.github.io/FORJA/) pelo [workflow Pages](https://github.com/HonorioWork/FORJA/actions/runs/47549394753).
+- [Pré-release v0.2.0-beta.1](https://github.com/HonorioWork/FORJA/releases/tag/v0.2.0-beta.1) publicada a partir de `fed30bf`, com instalador e portátil Windows x64 sem assinatura e SHA-256 conferido. O portátil abriu no Windows. O layout do site e a tela de login foram verificados em tamanho de iPhone no navegador.
 
 ## Implantação inicial — 04/12/2026
 

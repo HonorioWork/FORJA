@@ -18,7 +18,7 @@ Versão 0.2.0-beta.1 para o piloto pessoal. Google Agenda, Web Push avançado, A
 | 12 Calendário | Parcial | Quatro períodos, eventos, feriados fixos e agenda recorrente configurável por perfil; previsão de estudo. Datas móveis/locais e Google pendentes. |
 | 13 Mural | Parcial | A4/A3, economia de tinta, ocultação e agenda recorrente pessoal. Prévia física ainda pendente; o modelo piloto está privado, aguardando conta identificada. |
 | 14 Backup | Parcial | JSON, CSV, ICS de prazo, impressão/PDF, ZIP e importação deduplicada de marcações e sessões. Restauração integral e exclusão de conta pendentes. |
-| 15 Desktop | Parcial | Alpha.3 `89332aa` compilou, teve SHA-256 conferido e abriu no Windows em modo portátil. O NSIS atualizado ainda precisa de teste em ambiente Windows isolado. Conta autenticada, notificações nativas e updater pendentes. |
+| 15 Desktop | Parcial | Beta.1 `fed30bf` disponibiliza NSIS e portátil x64 sem assinatura, com SHA-256 conferido. O portátil abriu no Windows. Testes de instalação, login desktop, notificações nativas e updater pendentes. |
 | 16 Assinatura | Bloqueado | Processo documentado. Sem chave distribuída de updater ou aprovação SignPath. |
 | 17 IA | Parcial | DeepSeek 1.5B Q4_K_M real no Windows com sessão sintética. Prompt em português e fallback quando o gateway recusa respostas inadequadas. Zorin, HTTPS, login real e iPhone pendentes; RAG e memória avançada adiados. |
 
