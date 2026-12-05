@@ -2,6 +2,7 @@
 
 ## 0.2.0-alpha.1 — em desenvolvimento
 - Calendário em quatro períodos na Rotina, com prazos, eventos pessoais e fuso configurável para a data de referência.
+- Mural semanal A4/A3 em preto e branco, baseado na rotina e nas marcações reais, com opções para ocultar informação.
 - Diário privado com edição, exclusão e consentimento por registro. Gateway de IA experimental separado da PWA.
 - Primeira compilação Windows de teste concluída no GitHub Actions, sem assinatura.
 - Central Cisco sequencial com horas estimadas fornecidas pelo piloto, explicitamente não validadas.
