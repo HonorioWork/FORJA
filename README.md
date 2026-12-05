@@ -2,13 +2,13 @@
 
 ## Desenvolvimento 0.2
 
-A branch `forja-0.2` contém a **0.2.0-alpha.3**, com trilha sequencial, foco offline, certificados, carreira, diário privado, backup ZIP e exportações. Veja [ROADMAP.md](ROADMAP.md) e [PROGRESS.md](PROGRESS.md) para os critérios pendentes. Esta revisão roda em demonstração; o site público continua na versão anterior.
+A branch `forja-0.2` contém a **0.2.0-beta.1** para uso pessoal, com trilha sequencial, foco offline, certificados, carreira, diário privado, backup ZIP e exportações. Veja [ROADMAP.md](ROADMAP.md) e [PROGRESS.md](PROGRESS.md) para os critérios pendentes.
 
 Verificação: `pnpm lint` (sintaxe JavaScript), `pnpm test`, `pnpm build`. Testes HTTP locais exigem permissão de loopback. Diário exige conta real. O gateway em `infra/ai/` pode ser configurado com `VITE_FORJA_AI_URL` e fica desativado por padrão. A interface oferece histórico privado, status e cancelamento. A implantação do DeepSeek gratuito está em [infra/ai](infra/ai/README.md). Desktop: [política e pendências de assinatura](docs/SIGNING.md).
 
 O backup ZIP contém dados e anexos privados quando há conta conectada. A importação JSON adiciona somente marcações e sessões ausentes, após confirmação. O ZIP e a importação não restauram certificados, diário, configurações ou credenciais. Guarde a exportação em local privado.
 
-Repositório: https://github.com/HonorioWork/FORJA. Estado atual em [DEPLOYMENT-STATUS.md](DEPLOYMENT-STATUS.md). Contas reais desativadas até validação de e-mail; demonstração independente.
+Repositório: https://github.com/HonorioWork/FORJA. Estado atual em [DEPLOYMENT-STATUS.md](DEPLOYMENT-STATUS.md). A Beta aceita contas criadas pelo administrador. Cadastro público e recuperação por e-mail ficam fora desta etapa. A demonstração é independente.
 
 PWA responsiva em português, com preto obsidiana, grafite e dourado. Código próprio sob proposta **AGPL-3.0-only** (texto em `LICENSE`; confirmar a adoção antes da primeira publicação). Sem conta proprietária de IA e sem chamadas a modelos externos.
 
@@ -40,7 +40,7 @@ Abra o endereço exibido e clique em **Experimentar demonstração**. A demonstr
 
 ## Configuração externa
 
-Siga [SETUP.md](SETUP.md). Defina primeiro o projeto Supabase e o repositório de destino. Nenhum projeto remoto foi criado ou modificado. A busca por FORJA nas instalações conectadas e na conta GitHub consultada não retornou repositório; isso não comprova inexistência em contas não conectadas.
+Siga [SETUP.md](SETUP.md). A Beta pessoal usa o novo projeto Supabase da organização Work. Para implantar outra instância, use um projeto Supabase isolado e configure o repositório de destino.
 
 Copie `.env.example` para `.env` e preencha **somente** URL e chave `sb_publishable_`. Nunca use `service_role`, `sb_secret`, senha de banco ou SMTP em variáveis `VITE_`.
 

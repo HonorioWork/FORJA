@@ -1,5 +1,11 @@
 # Alterações
 
+## 0.2.0-beta.1 — piloto pessoal
+
+- Login com conta criada pelo administrador e cadastro público fechado no novo projeto Supabase.
+- Agenda privada e trilha Cisco verificadas com sessão real. Separação por usuário e XP conferidos com dados sintéticos revertidos.
+- Desktop conectado ao mesmo projeto do aplicativo web. Recuperação por e-mail permanece pendente.
+
 ## 0.2.0-alpha.3
 - Conversas FORJA com histórico privado, nova conversa, exclusão, status de conexão e interrupção da geração.
 - O gateway aceita Ollama ou llama.cpp. O DeepSeek R1 Distill 1.5B Q4_K_M foi executado localmente no Windows com autenticação sintética no gateway. O motor local exige chave privada para gerar.

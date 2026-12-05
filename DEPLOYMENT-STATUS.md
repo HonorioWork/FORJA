@@ -1,4 +1,13 @@
-# Implantação FORJA — 04/12/2026
+# Implantação FORJA
+
+## Beta pessoal — 05/12/2026
+
+- Projeto ativo da Beta `cstgmvifksyingwsocvl`, criado em São Paulo na organização Work. As quatro migrações foram executadas e a API confirmou cadastro público fechado.
+- Login real do piloto, sincronização da agenda privada e ativação da trilha Cisco confirmados no novo banco. Teste A/B com rollback validou isolamento de estado, certificados, Storage e XP.
+- Recuperação por e-mail adiada. O gateway DeepSeek segue opcional, e o motor de regras locais funciona sem servidor de IA.
+- O build web autenticado passou, mas a troca das variáveis do GitHub requisitou uma confirmação de identidade. Pages e Windows aguardam a configuração nova e os respectivos workflows.
+
+## Implantação inicial — 04/12/2026
 
 - Repositório público criado e código enviado: https://github.com/HonorioWork/FORJA
 - Pages configurado para GitHub Actions; publicação habilitada.
