@@ -28,7 +28,9 @@ export function addApplication(s,fields){
  const company=String(fields.company??'').trim(),role=String(fields.role??'').trim();
  if(!company||!role||company.length>160||role.length>160)throw Error('Informe empresa e cargo (até 160 caracteres).');
  if(fields.link&&!/^https:\/\//i.test(fields.link))throw Error('Use um link HTTPS.');
- return update(s,j=>j.applications.push({id:crypto.randomUUID(),company,role,link:String(fields.link??''),status:'oportunidade',date:dayKey(),history:[]}));
+ const extra={};for(const name of ['salary','modality','location','nextStep','notes']){extra[name]=String(fields[name]??'').trim();if(extra[name].length>(name==='notes'?4000:200))throw Error('Campo muito longo.');}
+ const date=String(fields.date||dayKey());if(!/^\d{4}-\d{2}-\d{2}$/.test(date))throw Error('Data inválida.');
+ return update(s,j=>j.applications.push({id:crypto.randomUUID(),company,role,link:String(fields.link??''),...extra,status:'oportunidade',date,history:[]}));
 }
 export function changeApplication(s,id,status){if(!statuses.includes(status))throw Error('Situação inválida.');return update(s,j=>{const a=j.applications.find(x=>x.id===id);if(!a)throw Error('Candidatura não encontrada.');if(a.status!==status){a.history.push({from:a.status,to:status,date:dayKey()});a.status=status;}});}
 export function csv(s){const cell=v=>'"'+String(v??'').replace(/^[=+@\-]/,"'$&").replaceAll('"','""')+'"';return [['data','atividade','concluída'],...Object.values(s.checks).map(x=>[x.date,x.title,x.done?'sim':'não'])].map(r=>r.map(cell).join(',')).join('\r\n');}

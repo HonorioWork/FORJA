@@ -1,0 +1,4 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';
+import {initialState} from '../src/domain.js';import {saveDiary,deleteDiary,diaryPanel} from '../src/diary.js';
+test('diary requires explicit consent and edits without duplicate',()=>{let s=saveDiary(initialState(),{mood:3,energy:4,text:'Privado'});const id=s.diary[0].id;assert.equal(s.diary[0].aiConsent,false);s=saveDiary(s,{id,mood:4,energy:4,text:'Atualizado',aiConsent:true});assert.equal(s.diary.length,1);assert.equal(s.diary[0].text,'Atualizado');assert.equal(deleteDiary(s,id).diary.length,0);assert.throws(()=>saveDiary(s,{mood:9,energy:4,text:'X'}));});
+test('diary is not exposed in demonstration and escapes text',()=>{const s=saveDiary(initialState(),{mood:3,energy:3,text:'<script>private</script>'});assert.ok(!diaryPanel(s,true).includes('private'));assert.ok(diaryPanel(s,false).includes('&lt;script&gt;'));});

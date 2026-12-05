@@ -1,5 +1,11 @@
 # FORJA — piloto brasileiro
 
+## Desenvolvimento 0.2
+
+A branch `forja-0.2` contém uma **alpha incompleta**, com trilha sequencial, foco, carreira, diário privado, exportações e preparação desktop/IA. Consulte [ROADMAP.md](ROADMAP.md) para a matriz dos 17 requisitos e [PROGRESS.md](PROGRESS.md) para retomar. O site em produção continua na versão anterior até validação final.
+
+Verificação: `pnpm lint` (sintaxe JavaScript), `pnpm test`, `pnpm build`. Testes HTTP locais exigem permissão de loopback. Diário exige conta real; não fica disponível na demonstração. O gateway em `infra/ai/` não está conectado ao frontend. Desktop: [política e pendências de assinatura](docs/SIGNING.md).
+
 Repositório: https://github.com/HonorioWork/FORJA. Estado atual em [DEPLOYMENT-STATUS.md](DEPLOYMENT-STATUS.md). Contas reais desativadas até validação de e-mail; demonstração independente.
 
 PWA responsiva em português, com preto obsidiana, grafite e dourado. Código próprio sob proposta **AGPL-3.0-only** (texto em `LICENSE`; confirmar a adoção antes da primeira publicação). Sem conta proprietária de IA e sem chamadas a modelos externos.
