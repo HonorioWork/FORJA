@@ -3,6 +3,7 @@ import {addCalendarEvent, calendarPanel, calendarViews, setCalendarZone, validCa
 import {muralPanel, printMural, printOptions} from './mural.js';
 import {addCertificate, certificatePanel, certificateSummary, deleteCertificate, downloadCertificate, listCertificates} from './certificates.js';
 import {loadXp, xpPanel} from './xp.js';
+import {clearChecks, pendingChecks, queueCheck, replayChecks} from './offline.js';
 import {weeklyReport,calendarICS} from './reports.js';
 import {studyPanel,careerPanel} from './journey-ui.js';
 import {journey,activeCourse,activateTrack,completeCourse,timerStart,timerPause,timerResume,timerFinish,courseNote,addApplication,changeApplication,elapsed,csv} from './journey.js';
@@ -19,8 +20,56 @@ const demoKey='forja:demonstracao:v1';
 let calendarView='week', calendarDate=null;
 let muralOptions=null;
 let certificates={owner:null,rows:[]}, xp={owner:null,result:null};
+let pending=0;
 const ownCertificates=()=>user&&certificates.owner===user.id?certificates.rows:[];
-const panels = {Início:home, Rotina:()=>routine()+studyPanel(state)+calendarPanel(state,calendarView,calendarDate??zonedDay(new Date(),state.timeZone)), 'Forja IA':ai, Perfil:()=>profile()+xpPanel(!demo&&xp.owner===user?.id?xp.result:null)+muralPanel(date)+careerPanel(state)+diaryPanel(state,demo)+certificatePanel(ownCertificates(),demo?null:user?.id)};
+const panels = {Início:home, Rotina:()=>routine()+studyPanel(state)+calendarPanel(state,calendarView,calendarDate??zonedDay(new Date(),state.timeZone)), 'Forja IA':ai, Perfil:()=>profile()+offlinePanel()+xpPanel(!demo&&xp.owner===user?.id?xp.result:null)+muralPanel(date)+careerPanel(state)+diaryPanel(state,demo||!navigator.onLine)+certificatePanel(ownCertificates(),demo||!navigator.onLine?null:user?.id)};
+
+function offlinePanel() {
+ if(demo||!user)return '';
+ return `<section class="panel"><h2>Sincronização</h2><p>${navigator.onLine?'Online':'Offline'} · ${pending} alterações pendentes</p>${pending&&navigator.onLine?`${btn('Sincronizar checklist','sync-checks','secondary')} ${btn('Descartar fila local','discard-checks','quiet')}`:''}</section>`;
+}
+
+async function syncChecks(discard=false) {
+ if(!user||demo||busy||!navigator.onLine)return;
+ const owner=user.id;
+ busy=true;
+ try {
+  const operations=await pendingChecks(owner);
+  pending=operations.length;
+  if(!operations.length)return;
+  const remote=await loadState(owner);
+  if(user?.id!==owner)return;
+  const merged=discard?remote.payload:replayChecks(remote.payload,operations);
+  const final=merged===remote.payload?remote:await saveState(owner,merged,remote.version);
+  if(user?.id!==owner)return;
+  await clearChecks(operations);
+  const remaining=await pendingChecks(owner);
+  if(user?.id!==owner)return;
+  pending=remaining.length;
+  state=final.payload;
+  version=final.version;
+  notice=discard?'Fila local descartada.':'Checklist sincronizado.';
+ } catch(error){if(user?.id===owner)notice=error.message??'Sincronização pendente.';}
+ finally {busy=false;render();}
+}
+
+async function changeCheck(task) {
+ if(busy)return;
+ const next=toggleTask(state,task,date);
+ if(demo||navigator.onLine)return persist(next);
+ const owner=user?.id;
+ if(!owner)return;
+ const key=`${date}:${task.id}`;
+ busy=true;
+ try {
+  await queueCheck(owner,date,task.id,state.checks[key]?.done??null,next.checks[key].done,version);
+  if(user?.id!==owner)return;
+  state=next;
+  pending++;
+  notice='Salvo neste dispositivo. Sincronização pendente.';
+ } catch {notice='Não foi possível salvar no dispositivo.';}
+ finally {busy=false;render();if(navigator.onLine&&pending)void syncChecks();}
+}
 
 async function refreshXp(owner) {
  try {
@@ -72,12 +121,12 @@ function profile(){const plan=studyPlan(state);const history=Object.values(state
 function dialog(){if(!proposal)return '';return `<div class="modal-backdrop"><section role="dialog" aria-modal="true" aria-labelledby="dialog-title" class="panel modal"><h2 id="dialog-title">${proposal.type==='return'?'Seu retorno, sem pressa.':'Revisar imprevisto'}</h2>${proposal.type==='return'?`<p>Primeiros três dias úteis: estudo de 15 min, flexões 1×5 e abdominais 1×10 nos dias de treino.</p><p>Opção de novo prazo: ${esc(proposal.deadline)}. Nenhuma atividade de sono ou treino será recuperada.</p><label>Como continuar?<select id="return-strategy"><option value="extend">Estender prazo até ${esc(proposal.deadline)}</option><option value="redistribute">Redistribuir conteúdos até ${esc(state.goal.deadline)}</option></select></label>`:`<p>${esc(proposal.reason)}</p><p>${proposal.strategy==='extend'?'O prazo de estudo será estendido em 1 dia.':'Os conteúdos serão redistribuídos nos próximos dias úteis.'} O estudo de hoje será pausado. Sono e treino não serão acumulados.</p>`}<div class="actions">${btn('Aprovar ajuste','approve','primary')}${btn('Cancelar','cancel','secondary')}</div></section></div>`;}
 function render(){document.documentElement.classList.toggle('reduce-motion',!!state?.reducedMotion);
  if(!state){app.innerHTML=(authMode==='landing'?landing():auth())+`<div role="status" class="notice">${esc(notice)}</div>`;return;}
- app.innerHTML=`<div class="app-shell"><aside class="sidebar">${logo}<nav aria-label="Principal">${tabs.map(([name,icon])=>`<button data-tab="${name}" ${tab===name?'aria-current="page"':''}><span aria-hidden="true">${icon}</span>${name}</button>`).join('')}</nav><div class="sidebar-bottom"><span class="eyebrow">EVOLUIR É UM PROCESSO.</span><p>Respeite o seu ritmo.</p><small>FORJA / ALPHA 0.2</small></div></aside><div class="workspace"><header class="app-header"><span class="mobile-brand">${logo}</span><span class="header-date">${new Intl.DateTimeFormat('pt-BR',{weekday:'long',day:'numeric',month:'long'}).format(new Date(date+'T12:00:00'))}</span><span class="badge">${demo?'DEMONSTRAÇÃO':busy?'SALVANDO…':'CONTA PRIVADA'}${state.vacation?' · FÉRIAS':''}</span></header><main id="main">${panels[tab]()}</main><footer class="app-footer">Sua evolução. Suas regras. Seu futuro.</footer></div></div><div role="status" class="notice">${esc(notice)}</div>${dialog()}${printMural(state,muralOptions??{date,paper:'A4'})}`;
+ app.innerHTML=`<div class="app-shell"><aside class="sidebar">${logo}<nav aria-label="Principal">${tabs.map(([name,icon])=>`<button data-tab="${name}" ${tab===name?'aria-current="page"':''}><span aria-hidden="true">${icon}</span>${name}</button>`).join('')}</nav><div class="sidebar-bottom"><span class="eyebrow">EVOLUIR É UM PROCESSO.</span><p>Respeite o seu ritmo.</p><small>FORJA / ALPHA 0.2</small></div></aside><div class="workspace"><header class="app-header"><span class="mobile-brand">${logo}</span><span class="header-date">${new Intl.DateTimeFormat('pt-BR',{weekday:'long',day:'numeric',month:'long'}).format(new Date(date+'T12:00:00'))}</span><span class="badge">${demo?'DEMONSTRAÇÃO':busy?'SALVANDO…':pending?'SINCRONIZAÇÃO PENDENTE':navigator.onLine?'CONTA PRIVADA':'OFFLINE'}${state.vacation?' · FÉRIAS':''}</span></header><main id="main">${panels[tab]()}</main><footer class="app-footer">Sua evolução. Suas regras. Seu futuro.</footer></div></div><div role="status" class="notice">${esc(notice)}</div>${dialog()}${printMural(state,muralOptions??{date,paper:'A4'})}`;
  if(proposal){app.querySelector('.app-shell').inert=true;app.querySelector('.modal button')?.focus();}
 }
-async function persist(next){if(busy)return;busy=true;notice='';render();try{if(demo){localStorage.setItem(demoKey,JSON.stringify(next));state=next;}else{if(!navigator.onLine)throw Error('Sem conexão. Reconecte para salvar na sua conta.');const row=await saveState(user.id,next,version);state=row.payload;version=row.version;}notice=demo?'Salvo nesta demonstração.':'Alteração salva.';}catch(e){notice=e.message||'Não foi possível salvar. Tente novamente.';}finally{busy=false;render();}}
-async function reload(){if(demo){state=JSON.parse(localStorage.getItem(demoKey)||'null')||initialState();return;}const row=await loadState(user.id);state=row.payload;version=row.version;}
-async function signout(){if(!demo&&supabase)assertResult(await supabase.auth.signOut());state=null;user=null;certificates={owner:null,rows:[]};demo=false;verifiedRecovery=false;authMode='landing';notice='';proposal=null;answer=null;render();}
+async function persist(next){if(busy)return;if(!demo&&pending)return message('Sincronize o checklist no Perfil antes de alterar outros dados.');busy=true;notice='';render();try{if(demo){localStorage.setItem(demoKey,JSON.stringify(next));state=next;}else{if(!navigator.onLine)throw Error('Sem conexão. Reconecte para salvar na sua conta.');const owner=user.id,row=await saveState(owner,next,version);if(user?.id!==owner)return;state=row.payload;version=row.version;}notice=demo?'Salvo nesta demonstração.':'Alteração salva.';}catch(e){notice=e.message||'Não foi possível salvar. Tente novamente.';}finally{busy=false;render();}}
+async function reload(){if(demo){state=JSON.parse(localStorage.getItem(demoKey)||'null')||initialState();return;}const owner=user.id;const row=await loadState(owner);const items=await pendingChecks(owner).catch(()=>[]);if(user?.id!==owner)return;state=row.payload;version=row.version;pending=items.length;try{state=replayChecks(state,items);}catch(error){notice=error.message;}}
+async function signout(){if(!demo&&supabase){const owner=user.id,items=await pendingChecks(owner).catch(()=>null);if(!items&&pending)throw Error('Não foi possível verificar a fila local. Tente novamente.');if(items?.length&&!window.confirm('Há alterações pendentes. Descartar a fila e sair da conta?'))return;if(items?.length)await clearChecks(items);pending=0;assertResult(await supabase.auth.signOut());}state=null;user=null;certificates={owner:null,rows:[]};pending=0;demo=false;verifiedRecovery=false;authMode='landing';notice='';proposal=null;answer=null;render();}
 app.addEventListener('click',async e=>{const target=e.target.closest('button');if(!target||busy)return;const action=target.dataset.action;try{
  if(target.dataset.diaryEdit&&!demo){const item=state.diary.find(x=>x.id===target.dataset.diaryEdit),form=document.querySelector('#diary-form');for(const name of ['id','date','mood','energy','text'])form.elements[name].value=item[name];form.elements.aiConsent.checked=item.aiConsent;form.elements.text.focus();return;}
  if(target.dataset.diaryDelete&&!demo){if(window.confirm('Excluir definitivamente este registro do diário?'))await persist(deleteDiary(state,target.dataset.diaryDelete));return;}
@@ -87,6 +136,8 @@ app.addEventListener('click',async e=>{const target=e.target.closest('button');i
  if(action==='report'){const r=weeklyReport(state,dayKey());message('Últimos 7 dias: '+r.current.completed+' conclusões; '+r.current.studyMinutes+' minutos de foco. Semana anterior: '+r.previous.completed+' conclusões. '+r.missing.join(' '));return;}
  if(action==='csv'){download(csv(state),'text/csv',`forja-${dayKey()}.csv`);return;}
  if(target.dataset.tab){tab=target.dataset.tab;date=dayKey();notice='';render();window.scrollTo(0,0);if(tab==='Perfil'&&user&&!demo){const owner=user.id;await Promise.all([refreshXp(owner),certificates.owner!==owner?certificateOperation(()=>{}):Promise.resolve()]);}return;}
+ if(action==='sync-checks'){await syncChecks();return;}
+ if(action==='discard-checks'){if(window.confirm('Descartar alterações locais e manter a versão da conta?'))await syncChecks(true);return;}
  if(action==='cert-refresh'){await certificateOperation(()=>{});return;}
  if(action==='cert-summary'&&user&&!demo){download(certificateSummary(ownCertificates()),'text/plain','forja-resumo-profissional.txt');return;}
  if(target.dataset.certDownload&&user&&!demo){const owner=user.id,row=ownCertificates().find(item=>item.id===target.dataset.certDownload);if(row?.file_extension){const blob=await downloadCertificate(supabase,row);if(user?.id===owner)download(blob,'application/octet-stream',`certificado.${row.file_extension}`);}return;}
@@ -102,10 +153,10 @@ app.addEventListener('click',async e=>{const target=e.target.closest('button');i
  if(action==='cancel'){proposal=null;render();}
  if(action==='approve'){const next=proposal.type==='return'?finishVacation(state,proposal,document.querySelector('#return-strategy').value):approveUnexpected(state,dayKey(),proposal.reason,proposal.strategy);proposal=null;await persist(next);}
  if(action==='print'){const panel=document.querySelector('#mural-options');panel?.scrollIntoView();panel?.querySelector('input')?.focus({preventScroll:true});}
- if(action==='export'){const blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=`forja-${dayKey()}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
+ if(action==='export'){if(!demo&&!navigator.onLine)return message('Reconecte para exportar dados privados.');const blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=`forja-${dayKey()}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
  if(action==='resend'){assertResult(await supabase.auth.resend({type:'signup',email:authEmail,options:{emailRedirectTo:redirectTo()}}));message('Se aplicável, um novo código foi enviado. Aguarde antes de solicitar outro.');}
  }catch(error){message(error.message||'Não foi possível concluir.');}});
-app.addEventListener('change',async e=>{if(e.target.dataset.application){await persist(changeApplication(state,e.target.dataset.application,e.target.value));return;}if(e.target.dataset.task){const task=tasksFor(state,date).find(t=>t.id===e.target.dataset.task);if(task)await persist(toggleTask(state,task,date));}if(e.target.id==='routine-date'){date=e.target.value||dayKey();if(date>dayKey())date=dayKey();render();}if(e.target.id==='reduce-motion')await persist({...state,reducedMotion:e.target.checked});});
+app.addEventListener('change',async e=>{if(e.target.dataset.application){await persist(changeApplication(state,e.target.dataset.application,e.target.value));return;}if(e.target.dataset.task){const task=tasksFor(state,date).find(t=>t.id===e.target.dataset.task);if(task)await changeCheck(task);}if(e.target.id==='routine-date'){date=e.target.value||dayKey();if(date>dayKey())date=dayKey();render();}if(e.target.id==='reduce-motion')await persist({...state,reducedMotion:e.target.checked});});
 app.addEventListener('submit',async e=>{e.preventDefault();if(busy)return;const f=new FormData(e.target);
  if(e.target.id==='calendar-form'){
   const view=f.get('view'), selected=f.get('date');
@@ -152,10 +203,10 @@ app.addEventListener('submit',async e=>{e.preventDefault();if(busy)return;const 
  }catch(error){notice=error.code==='invalid_credentials'?'E-mail ou senha incorretos.':error.code==='otp_expired'?'Código inválido ou expirado. Solicite outro.':error.message||'Não foi possível concluir. Tente novamente.';}finally{busy=false;render();}
 });
 document.addEventListener('keydown',e=>{if(!proposal)return;if(e.key==='Escape'){proposal=null;render();}if(e.key==='Tab'){const focusable=[...document.querySelectorAll('.modal button,.modal select')];const first=focusable[0],last=focusable.at(-1);if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}}});
-window.addEventListener('offline',()=>message('Sem conexão. Contas reais precisam de internet para salvar.'));
-window.addEventListener('online',()=>message('Conexão restabelecida. Você já pode atualizar seus dados.'));
+window.addEventListener('offline',()=>message('Sem conexão. Marcações do checklist ficam pendentes neste dispositivo.'));
+window.addEventListener('online',()=>{if(user&&!demo)void syncChecks();else message('Conexão restabelecida.');});
 authMode='landing';render();
-if(supabase){supabase.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_IN'&&user&&session?.user.id!==user.id&&!demo){state=null;user=null;certificates={owner:null,rows:[]};notice='A conta mudou em outra aba. Entre novamente ou recarregue.';authMode='login';render();}if(event==='SIGNED_OUT'&&!demo){state=null;user=null;certificates={owner:null,rows:[]};verifiedRecovery=false;authMode='login';render();}});supabase.auth.getSession().then(async({data,error})=>{if(error)throw error;if(data.session&&!demo){user=data.session.user;await reload();render();}}).catch(e=>message(e.message));}
+if(supabase){supabase.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_IN'&&user&&session?.user.id!==user.id&&!demo){state=null;user=null;certificates={owner:null,rows:[]};pending=0;notice='A conta mudou em outra aba. Entre novamente ou recarregue.';authMode='login';render();}if(event==='SIGNED_OUT'&&!demo){state=null;user=null;certificates={owner:null,rows:[]};pending=0;verifiedRecovery=false;authMode='login';render();}});supabase.auth.getSession().then(async({data,error})=>{if(error)throw error;if(data.session&&!demo){user=data.session.user;await reload();render();}}).catch(e=>message(e.message));}
 if('serviceWorker' in navigator&&import.meta.env.PROD)navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`,{scope:import.meta.env.BASE_URL}).catch(()=>message('Não foi possível ativar o modo instalável neste navegador.'));
 
 function download(content,type,name){const url=URL.createObjectURL(new Blob([content],{type}));const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}

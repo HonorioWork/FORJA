@@ -3,6 +3,7 @@
 ## 0.2.0-alpha.1 — em desenvolvimento
 - Certificados, anexos privados e competências com exportação de resumo profissional.
 - XP calculado no PostgreSQL com histórico, níveis e créditos únicos por atividade, dia, semana ou curso.
+- Fila do checklist para sessões abertas sem conexão, com sincronização ao reconectar e aviso de conflito.
 - Calendário em quatro períodos na Rotina, com prazos, eventos pessoais e fuso configurável para a data de referência.
 - Mural semanal A4/A3 em preto e branco, baseado na rotina e nas marcações reais, com opções para ocultar informação.
 - Diário privado com edição, exclusão e consentimento por registro. Gateway de IA experimental separado da PWA.
