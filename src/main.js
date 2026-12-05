@@ -16,6 +16,8 @@ import {dayKey,addDays,initialState,tasksFor,toggleTask,completedLessons,startVa
 import {supabase,recovery,assertResult,loadState,saveState,redirectTo} from './backend.js';
 import {answerQuestion,gatewayStatus,gatewayUrl,profileMetrics} from './assistant.js';
 import {appendExchange,conversationPanel,priorContext,readChats} from './conversations.js';
+import {recordActualMinutes,routineFor,routineGroups,saveRoutine} from './routine-plan.js';
+import {applyRoutineActivity,applyRoutineSettings,prepareRoutineImport,projectedCourseEnd,routineEditor,routineMetrics,routineSummary} from './routine-views.js';
 
 const app=document.querySelector('#app');
 const aiEndpoint=gatewayUrl(import.meta.env.VITE_FORJA_AI_URL);
@@ -31,7 +33,7 @@ let certificateEdit=null;
 let pending=0, career={};
 let snapshotOnly=false;
 const ownCertificates=()=>user&&certificates.owner===user.id?certificates.rows:[];
-const panels = {Início:home, Rotina:()=>routine()+studyPanel(state)+calendarPanel(state,calendarView,calendarDate??zonedDay(new Date(),state.timeZone)), 'Forja IA':ai, Perfil:()=>!demo&&(!navigator.onLine||snapshotOnly)?offlinePanel():profile()+offlinePanel()+xpPanel(!demo&&xp.owner===user?.id?xp.result:null)+muralPanel(date)+careerPanel(state,career)+careerGoalPanel(state)+reminderPanel(state.reminders)+diaryPanel(state,demo)+certificatePanel(ownCertificates(),demo?null:user?.id,certificateEdit)};
+const panels = {Início:()=>home()+routineSummary(state,date), Rotina:routinePage, 'Forja IA':ai, Perfil:()=>!demo&&(!navigator.onLine||snapshotOnly)?offlinePanel():profile()+offlinePanel()+xpPanel(!demo&&xp.owner===user?.id?xp.result:null)+muralPanel(date)+careerPanel(state,career)+careerGoalPanel(state)+reminderPanel(state.reminders)+diaryPanel(state,demo)+certificatePanel(ownCertificates(),demo?null:user?.id,certificateEdit)};
 
 function offlinePanel() {
  if(demo||!user)return '';
@@ -182,10 +184,24 @@ const accountDay=()=>dayKey(new Date(),state?.timeZone??'America/Sao_Paulo');
 const tabs=[['Início','⌂'],['Rotina','▦'],['Forja IA','✧'],['Perfil','◯']];
 const btn=(text,action,cls='')=>`<button class="${cls}" data-action="${action}">${text}</button>`;
 function message(text){notice=text;render();}
-function progress(){const tasks=tasksFor(state,date),done=tasks.filter(t=>state.checks[`${date}:${t.id}`]?.done).length;return {done,total:tasks.length,percent:tasks.length?Math.round(done/tasks.length*100):0};}
+function progress(){const tasks=tasksFor(state,date).filter(task=>!task.optional),done=tasks.filter(t=>state.checks[`${date}:${t.id}`]?.done).length;return {done,total:tasks.length,percent:tasks.length?Math.round(done/tasks.length*100):0};}
 function taskList(group='todos'){
  const tasks=tasksFor(state,date).filter(t=>group==='todos'||t.group===group);
- return `<div class="task-list">${tasks.map(t=>`<label class="task ${state.checks[`${date}:${t.id}`]?.done?'done':''}"><input type="checkbox" data-task="${esc(t.id)}" ${state.checks[`${date}:${t.id}`]?.done?'checked':''} ${busy?'disabled':''}><span><strong>${esc(t.title)}</strong><small>${esc(t.detail)}</small></span><span class="task-time">${esc(t.time)}</span></label>`).join('')||'<p>Sem atividades nesta categoria hoje.</p>'}</div>`;
+ return `<div class="task-list">${tasks.map(t=>{
+  const saved=state.checks[`${date}:${t.id}`];
+  return `<div><label class="task ${saved?.done?'done':''}"><input type="checkbox" data-task="${esc(t.id)}" ${saved?.done?'checked':''} ${busy?'disabled':''}><span><strong>${esc(t.title)}</strong><small>${esc(t.detail)}${saved?.done&&saved.actualMinutes?` · ${Number(saved.actualMinutes)} min registrados`:''}</small></span><span class="task-time">${esc(t.time)}</span></label>${t.actualEnabled&&tab==='Rotina'&&(demo||navigator.onLine&&!snapshotOnly)?`<details><summary>Registrar tempo real</summary><form data-routine-minutes="${esc(t.id)}"><label>Minutos<input name="minutes" type="number" min="1" max="1440" required value="${esc(saved?.actualMinutes)}"></label><button class="secondary">Salvar tempo</button></form></details>`:''}</div>`;
+ }).join('')||'<p>Sem atividades nesta categoria hoje.</p>'}</div>`;
+}
+
+function routineFilters(){
+ const categories=routineFor(state,date)?Object.entries(routineGroups):[['saude','Saúde'],['estudos','Estudos']];
+ return [['todos','Tudo'],...categories].map(([id,title])=>`<button data-filter="${id}" aria-pressed="${filter===id}">${title}</button>`).join('');
+}
+
+function routinePage(){
+ const today=accountDay(),forecast=projectedCourseEnd(state,today);
+ const projection=forecast?`<p class="subtle">Previsão de conclusão pela agenda e sessões registradas: ${esc(forecast)}. A conclusão do curso continua explícita.</p>`:'';
+ return routine()+studyPanel(state)+projection+calendarPanel(state,calendarView,calendarDate??today,forecast)+(demo||navigator.onLine&&!snapshotOnly?routineEditor(state,today,!!user&&!demo):'');
 }
 function landing(){return `<header class="landing-head">${logo}<nav aria-label="Acesso">${btn('Entrar','login','quiet')}${btn('Criar conta','signup','primary')}</nav></header>
 <main id="main" class="landing"><section class="landing-hero"><div><p class="eyebrow">BRASILEIRO. ABERTO. SEU.</p><h1>Você não precisa<br>mudar tudo.<br><em>Só dar o<br>próximo passo.</em></h1><p class="intro">Transforme intenção em rotina. Um espaço para cuidar de você, aprender e construir o futuro — no seu ritmo.</p><div class="actions">${btn('Começar minha jornada','signup','primary')}${btn('Experimentar demonstração','demo','secondary')}</div><p class="subtle">Sem anúncios. Sem competição. Com espaço para recomeçar.</p></div>
@@ -201,7 +217,7 @@ ${['confirm','otp'].includes(authMode)?'<p>Digite o código numérico enviado po
 <div class="auth-links">${authMode==='login'?btn('Esqueci minha senha','recover','quiet')+btn('Ainda não tenho conta','signup','quiet'):btn('Voltar ao login','login','quiet')}${authMode==='otp'?btn('Solicitar outro código','recover','quiet'):''}${authMode==='confirm'?btn('Reenviar confirmação','resend','quiet'):''}</div>${!supabase?btn('Abrir demonstração','demo','secondary wide'):''}</section></main>`;
 }
 function home(){const p=progress();return `<div class="page-heading"><p class="eyebrow">SEU DIA, SUA CONSTRUÇÃO</p><h1>Vamos dar o<br><em>próximo passo${state.name?', '+esc(state.name):''}?</em></h1><p>${esc(motivation(date))}</p></div><div class="dashboard-grid"><section class="panel day-panel"><div class="section-head"><h2>O essencial de hoje</h2><span class="badge">${p.done} DE ${p.total}</span></div>${taskList()}${btn('Ver minha rotina','routine','quiet')}</section><aside><section class="panel gold-panel"><p class="eyebrow">CADA PASSO CONTA</p><div class="big-number">${p.percent}<small>%</small></div><p>do seu dia concluído</p><div class="bar"><i style="width:${p.percent}%"></i></div></section><section class="panel goal-panel"><span class="eyebrow">SEU FOCO ATUAL</span><h2>${esc(state.goal.title)}</h2><p>${state.journey?.track?`${journey(state).completed.length} de 8 cursos concluídos`:`${completedLessons(state).size} de ${state.goal.lessons.length} conteúdos concluídos`}</p><small>Até ${esc(state.goal.deadline)}</small></section></aside></div>`;}
-function routine(){const plan=studyPlan(state);return `<div class="page-heading"><p class="eyebrow">UM DIA DE CADA VEZ</p><h1>Sua <em>rotina.</em></h1><p>Saúde e estudos, no mesmo lugar. Marque uma vez, acompanhe em todo o app.</p></div><div class="section-head"><label>Dia da rotina<input type="date" id="routine-date" value="${date}" max="${accountDay()}"></label><div class="filters" aria-label="Categorias">${[['todos','Tudo'],['saude','Saúde'],['estudos','Estudos']].map(([id,text])=>`<button data-filter="${id}" aria-pressed="${filter===id}">${text}</button>`).join('')}</div></div><section class="panel">${taskList(filter)}</section><div class="two-col"><section class="panel"><h2>Um objetivo, um caminho</h2><p>${esc(state.goal.title)} · ${state.journey?.track?'Trilha Cisco sequencial':plan.remaining+' conteúdos restantes'}</p><p>${state.journey?.track?'Estudos das 10h às 11h nos dias úteis.':plan.overdue?'Prazo vencido. Ajuste o prazo em Perfil.':`${plan.days} dias úteis disponíveis · até ${plan.perDay} conteúdo(s) por dia.`}</p><p class="subtle">${state.journey?.track?'Marcar a meta diária não conclui um curso. Confirme a conclusão na Central de estudos.':'Meta de estudo: 30 min nos dias úteis; 15 min nos três primeiros dias úteis após férias. O conteúdo seguinte aparece quando o anterior é concluído, até a distribuição do dia.'}</p></section><section class="panel"><h2>A vida aconteceu?</h2><p>Revise o impacto antes de aprovar. Não acumulamos treinos ou horas de sono.</p><form id="unexpected-form"><label>O que mudou?<input name="reason" maxlength="180" required placeholder="Um compromisso inesperado"></label><label>Ajuste do estudo<select name="strategy"><option value="extend">Estender o prazo em 1 dia</option><option value="redistribute">Redistribuir no prazo atual</option></select></label><button class="secondary">Revisar ajuste</button></form></section></div>`;}
+function routine(){const plan=studyPlan(state);return `<div class="page-heading"><p class="eyebrow">UM DIA DE CADA VEZ</p><h1>Sua <em>rotina.</em></h1><p>Saúde e estudos, no mesmo lugar. Marque uma vez, acompanhe em todo o app.</p></div><div class="section-head"><label>Dia da rotina<input type="date" id="routine-date" value="${date}" max="${accountDay()}"></label><div class="filters" aria-label="Categorias">${routineFilters()}</div></div><section class="panel">${taskList(filter)}</section><div class="two-col"><section class="panel"><h2>Um objetivo, um caminho</h2><p>${esc(state.goal.title)} · ${state.journey?.track?'Trilha Cisco sequencial':plan.remaining+' conteúdos restantes'}</p><p>${state.journey?.track?'Estudos das 10h às 11h nos dias úteis.':plan.overdue?'Prazo vencido. Ajuste o prazo em Perfil.':`${plan.days} dias úteis disponíveis · até ${plan.perDay} conteúdo(s) por dia.`}</p><p class="subtle">${state.journey?.track?'Marcar a meta diária não conclui um curso. Confirme a conclusão na Central de estudos.':'Meta de estudo: 30 min nos dias úteis; 15 min nos três primeiros dias úteis após férias. O conteúdo seguinte aparece quando o anterior é concluído, até a distribuição do dia.'}</p></section><section class="panel"><h2>A vida aconteceu?</h2><p>Revise o impacto antes de aprovar. Não acumulamos treinos ou horas de sono.</p><form id="unexpected-form"><label>O que mudou?<input name="reason" maxlength="180" required placeholder="Um compromisso inesperado"></label><label>Ajuste do estudo<select name="strategy"><option value="extend">Estender o prazo em 1 dia</option><option value="redistribute">Redistribuir no prazo atual</option></select></label><button class="secondary">Revisar ajuste</button></form></section></div>`;}
 function ai(){
  prepareChat();
  const endpoint=user&&!demo&&navigator.onLine?aiEndpoint:null;
@@ -226,6 +242,11 @@ async function reload(){if(demo){state=JSON.parse(localStorage.getItem(demoKey)|
  try{state=replayOffline(state,items);}catch(error){notice=error.message;}}
 async function signout(){if(!demo&&supabase){const owner=user.id,items=await pendingChecks(owner).catch(()=>null);if(!items&&pending)throw Error('Não foi possível verificar a fila local. Tente novamente.');if(items?.length&&!window.confirm('Há alterações pendentes. Descartar a fila e sair da conta?'))return;if(items?.length)await clearChecks(items);await forgetRoutine(owner).catch(()=>{});pending=0;assertResult(await supabase.auth.signOut());}resetChat();state=null;user=null;certificates={owner:null,rows:[]};pending=0;career={};snapshotOnly=false;certificateEdit=null;demo=false;verifiedRecovery=false;authMode='landing';notice='';proposal=null;render();}
 app.addEventListener('click',async e=>{const target=e.target.closest('button');if(!target||busy)return;const action=target.dataset.action;try{
+ if(target.dataset.routineDelete){
+  const plan=state.routine;
+  if(plan&&window.confirm('Retirar esta atividade das próximas recorrências? O histórico será preservado.'))await persist(saveRoutine(state,{...plan,effectiveFrom:accountDay(),activities:plan.activities.filter(item=>item.id!==target.dataset.routineDelete)}));
+  return;
+ }
  if(target.dataset.ai||target.dataset.chat){await chatAction(target.dataset.ai??'select',target.dataset.chat);return;}
  if(target.dataset.diaryEdit&&!demo){const item=state.diary.find(x=>x.id===target.dataset.diaryEdit),form=document.querySelector('#diary-form');for(const name of ['id','date','mood','energy','text'])form.elements[name].value=item[name];form.elements.aiConsent.checked=item.aiConsent;form.elements.text.focus();return;}
  if(target.dataset.diaryDelete&&!demo){if(window.confirm('Excluir definitivamente este registro do diário?'))await persist(deleteDiary(state,target.dataset.diaryDelete));return;}
@@ -235,7 +256,9 @@ app.addEventListener('click',async e=>{const target=e.target.closest('button');i
  if(action==='report'){
   const r=weeklyReport(state,latestFriday(zonedDay(new Date(),state.timeZone)));
   const completion=r.current.rate===null?'Nenhuma marcação registrada.':`${r.current.completed}/${r.current.recorded} marcações concluídas (${r.current.rate}%).`;
-  message(`Semana encerrada em ${r.end}. ${completion} ${r.current.studyMinutes} min de foco. Semana anterior: ${r.previous.completed} conclusões. ${r.missing.join(' ')}`);
+  const metrics=routineMetrics(state,r.end,true);
+  const extra=metrics?`Trabalho e projetos: ${metrics.work} min. Exercícios: ${metrics.workouts} dias. Sono: ${metrics.sleep===null?'sem registro':metrics.sleep+' min por noite em média'}. `:'';
+  message(`Semana encerrada em ${r.end}. ${completion} ${r.current.studyMinutes} min de foco. Semana anterior: ${r.previous.completed} conclusões. ${extra}${r.missing.slice(metrics?1:0).join(' ')}`);
   return;
  }
  if(action==='csv'){download(csv(state),'text/csv',`forja-${accountDay()}.csv`);return;}
@@ -295,6 +318,21 @@ app.addEventListener('submit',async e=>{e.preventDefault();if(busy)return;const 
   return;
  }
  try {
+ if(e.target.id==='routine-import'){
+  if(!user||demo||snapshotOnly||!navigator.onLine)throw Error('Entre na sua conta autenticada para importar o modelo privado.');
+  const file=f.get('routine'),current=state,owner=user.id;
+  if(!file?.size||file.size>65536)throw Error('Selecione um JSON de rotina de até 64 KB.');
+  const input=await file.text();
+  if(state!==current||user?.id!==owner||busy)return message('A conta ou os dados mudaram. Revise o arquivo antes de importar.');
+  const imported=prepareRoutineImport(current,input,accountDay());
+  const next=imported.useCisco&&!imported.state.journey?.track?activateTrack(imported.state,accountDay()):imported.state;
+  if(next===current)return message('Este modelo já está aplicado.');
+  if(window.confirm(`Aplicar ${next.routine.activities.length} atividades recorrentes ao perfil conectado? O histórico será preservado.`)){filter='todos';await persist(next);}
+  return;
+ }
+ if(e.target.hasAttribute('data-routine-activity')){await persist(applyRoutineActivity(state,f,accountDay()));return;}
+ if(e.target.id==='routine-settings'){await persist(applyRoutineSettings(state,f,accountDay()));return;}
+ if(e.target.dataset.routineMinutes){const task=tasksFor(state,date).find(item=>item.id===e.target.dataset.routineMinutes);if(task)await persist(recordActualMinutes(state,task,date,Number(f.get('minutes'))));return;}
  if(e.target.id==='career-goal'){await persist(addCareerGoal(state,f.get('title'),f.get('deadline')));return;}
  if(e.target.id==='reminders-form'){
   const reminders=reminderSettings(f), current=state;
@@ -370,7 +408,7 @@ if('serviceWorker' in navigator&&import.meta.env.PROD)navigator.serviceWorker.re
 function download(content,type,name){const url=URL.createObjectURL(new Blob([content],{type}));const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
 const sentReminders=new Set();
 setInterval(async()=>{
- if(!state||snapshotOnly||!('Notification' in window)||Notification.permission!=='granted')return;
+ if(!state||!('Notification' in window)||Notification.permission!=='granted')return;
  const owner=demo?'demo':user?.id;
  if(!owner)return;
  for(const due of dueReminders(state,new Date())){

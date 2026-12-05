@@ -1,7 +1,8 @@
-import {dateOf,vacationPause} from './domain.js';
+import {dateOf,tasksFor,vacationPause} from './domain.js';
 import {defaultZone,zonedDay} from './calendar.js';
+import {routineFor} from './routine-plan.js';
 
-const options={task:'Tarefas',study:'Estudos',meal:'Refeições',workout:'Treinos',sleep:'Sono',event:'Compromissos',career:'Carreira',report:'Relatórios'};
+const options={task:'Tarefas',study:'Estudos',meal:'Refeições',workout:'Treinos',sleep:'Sono',medication:'Lembrete pessoal',event:'Compromissos',career:'Carreira',report:'Relatórios'};
 const clock=/^([01]\d|2[0-3]):[0-5]\d$/;
 export function reminderSettings(form) {
  const start=form.get('start'),end=form.get('end');
@@ -20,13 +21,19 @@ export function dueReminders(state,instant) {
  const weekday=dateOf(date).getDay();
  const pause=vacationPause(state,date);
  const notices=[];
- const add=(key,scheduled,tag=key)=>{if(time===scheduled&&config.categories.includes(key))notices.push({id:`${date}:${tag}`,title:`FORJA · ${options[key]}`});};
- if(weekday>=1&&weekday<=5){
+ const add=(key,scheduled,tag=key)=>{const id=`${date}:${tag}`;if(time===scheduled&&config.categories.includes(key)&&!notices.some(item=>item.id===id))notices.push({id,title:`FORJA · ${options[key]}`});};
+ if(routineFor(state,date)){
+  for(const task of tasksFor(state,date)){
+   if(state.checks[`${date}:${task.id}`]?.done||task.kind==='recovery')continue;
+   const key=({study:'study',exercise:'workout',sleep:'sleep',medication:'medication'})[task.kind]??({alimentacao:'meal',carreira:'career'})[task.group]??'task';
+   add(key,task.start,task.kind==='exercise'?`workout-${task.start}`:task.id);
+  }
+ }else if(weekday>=1&&weekday<=5){
   add('task','08:05');
   if(!pause.includes('study'))add('study','10:00');
   if(!pause.includes('workout')&&[1,3,5].includes(weekday))add('workout','09:00');
  }
- add('meal','12:30','meal-lunch');add('meal','19:30','meal-dinner');add('sleep','23:30');
+ if(!routineFor(state,date)){add('meal','12:30','meal-lunch');add('meal','19:30','meal-dinner');add('sleep','23:30');}
  if(weekday===5)add('report','17:00');
  for(const event of state.calendarEvents??[])if(event.date===date&&event.kind!=='Feriado')add('event',event.time,`event-${event.id}`);
  if(state.journey?.applications?.some(job=>job.date===date&&job.nextStep&&job.status!=='encerrada')||state.careerGoals?.some(goal=>!goal.done&&goal.deadline===date))add('career','16:00');

@@ -63,7 +63,7 @@ export function datesFor(view, date) {
 }
 
 export function calendarEntries(state, date, includeRoutine = true) {
-  const entries = includeRoutine ? tasksFor(state,date).map(task=>`${task.time} · ${task.title}`) : [];
+  const entries = includeRoutine ? tasksFor(state,date).map(task=>`${state.checks[`${date}:${task.id}`]?.done?'✓ ':''}${task.time} · ${task.kind==='medication'?'Lembrete pessoal':task.title}`) : [];
   const holiday=nationalHoliday(date);
   if(holiday)entries.push(`Feriado nacional · ${holiday}`);
   if (state.goal.deadline === date) entries.push(`Prazo · ${state.goal.title}`);
@@ -81,15 +81,16 @@ function eventForm(date,event=null) {
   return `<form data-calendar-event="${escape(event?.id)}"><label>Tipo<select name="kind">${['Compromisso','Entrevista','Feriado'].map(kind=>`<option ${event?.kind===kind?'selected':''}>${kind}</option>`).join('')}</select></label><label>Título<input name="title" maxlength="160" required value="${escape(event?.title)}"></label><label>Data<input name="date" type="date" required value="${escape(event?.date??date)}"></label><label>Horário<input name="time" type="time" required value="${escape(event?.time)}"></label><button class="secondary">Salvar evento</button>${event?` <button type="button" class="quiet" data-calendar-delete="${escape(event.id)}">Excluir evento</button>`:''}</form>`;
 }
 
-export function calendarPanel(state, view, date) {
+export function calendarPanel(state, view, date, forecast=null) {
   const days = datesFor(view,date);
   const renderDay = day => {
     const entries = calendarEntries(state,day,view==='day'||view==='week');
+    if(day===forecast)entries.push('Previsão de conclusão do curso ativo');
     return `<li><strong>${day.split('-').reverse().join('/')}</strong>${entries.length?`<ul>${entries.map(entry=>`<li>${escape(entry)}</li>`).join('')}</ul>`:'<span class="subtle"> · Sem eventos registrados</span>'}</li>`;
   };
   const content = view === 'year' ? Array.from({length:12},(_,index)=>{
     const prefix = `${date.slice(0,4)}-${String(index+1).padStart(2,'0')}`;
-    const monthDays = days.filter(day=>day.startsWith(prefix) && calendarEntries(state,day,false).length);
+    const monthDays = days.filter(day=>day.startsWith(prefix) && (day===forecast||calendarEntries(state,day,false).length));
     const name = new Intl.DateTimeFormat('pt-BR',{month:'long'}).format(dateOf(`${prefix}-01`));
     return `<details><summary>${escape(name)} · ${monthDays.length} dias com eventos</summary>${monthDays.length?`<ul>${monthDays.map(renderDay).join('')}</ul>`:'<p>Sem eventos registrados.</p>'}</details>`;
   }).join('') : `<ol class="calendar-days">${days.map(renderDay).join('')}</ol>`;

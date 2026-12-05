@@ -1,7 +1,7 @@
 import {addDays,dateOf,vacationPause} from './domain.js';
 import {journey} from './journey.js';
 export function weeklyReport(s,end){const start=addDays(end,-6),previous=addDays(start,-7);const summarize=(from,to)=>{
- const checks=Object.values(s.checks).filter(x=>x.date>=from&&x.date<=to);
+ const checks=Object.values(s.checks).filter(x=>x.date>=from&&x.date<=to&&!x.optional);
  const sessions=journey(s).sessions.filter(x=>x.date>=from&&x.date<=to);
  const eligible=checks.filter(x=>{
   const pause=vacationPause(s,x.date);

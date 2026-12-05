@@ -1,7 +1,8 @@
 import {validCalendarDate} from './calendar.js';
 import {courses,journey} from './journey.js';
+import {routineFor} from './routine-plan.js';
 
-const fields=['schema','name','goal','checks','vacation','returnDate','returnGoals','vacationHistory','events','reducedMotion','timeZone','calendarEvents','journey','diary','careerGoals','reminders'];
+const fields=['schema','name','goal','checks','vacation','returnDate','returnGoals','vacationHistory','events','reducedMotion','timeZone','calendarEvents','journey','diary','careerGoals','reminders','routine','routineHistory'];
 const credentials=/^(password|senha|access_?token|refresh_?token|token|service_?role|secret|private_?key|authorization|credentials|api_?key)$/i;
 const uuid=/^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i;
 const encoder=new TextEncoder();
@@ -24,12 +25,15 @@ export function mergeHistory(state, fileText) {
     const {id,date,done}=item??{};
     if(!validCalendarDate(date)||key!==`${date}:${id}`||typeof done!=='boolean')throw Error('Marcação inválida no backup.');
     if(Object.hasOwn(checks,key))continue;
-    const simple=['sleep','food','pushups','abs','cisco-study'].includes(id);
+    const configured=routineFor(state,date)?.activities.find(activity=>activity.id===id);
+    const simple=['sleep','food','pushups','abs','cisco-study'].includes(id)||!!configured;
     const goalId=item.goalId, lesson=item.lesson;
     if(!simple&&!(typeof goalId==='string'&&uuid.test(goalId)&&Number.isInteger(lesson)&&lesson>=0&&lesson<100&&id===`study:${goalId}:${lesson}`))throw Error('Identificador de atividade inválido no backup.');
     const {title,time,detail}=item;
     if(typeof title!=='string'||title.length>500||typeof time!=='string'||time.length>80||typeof detail!=='string'||detail.length>500)throw Error('Descrição de atividade inválida no backup.');
-    checks[key]={id,date,done,title,time,detail,group:id.startsWith('study:')||id==='cisco-study'?'estudos':'saude',...(simple?{}:{goalId,lesson})};
+    const actualMinutes=item.actualMinutes;
+    if(actualMinutes!==undefined&&(!Number.isInteger(actualMinutes)||actualMinutes<1||actualMinutes>1440))throw Error('Duração inválida no backup.');
+    checks[key]={id,date,done,title,time,detail,group:configured?.group??(id.startsWith('study:')||id==='cisco-study'?'estudos':'saude'),...(configured?{kind:configured.kind}:{}),...(actualMinutes!==undefined?{actualMinutes}:{}),...(simple?{}:{goalId,lesson})};
     added++;
   }
   const series=new Map(journey(state).sessions.map(item=>[item.id,item]));

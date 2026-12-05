@@ -1,4 +1,5 @@
 import {tasksFor} from './domain.js';
+import {validateRoutine} from './routine-plan.js';
 import {activeCourse,journey} from './journey.js';
 
 const dbName='forja-checklist-v1';
@@ -34,17 +35,24 @@ const snapshotLifetime=7*24*60*60*1000;
 export function routineSnapshot(state) {
   const {id,title,deadline,lessons}=state.goal;
   const checks=Object.fromEntries(Object.entries(state.checks).map(([key,task])=>{
-    const {id,date,done,goalId,lesson,group,title,time,detail}=task;
-    return [key,{id,date,done,goalId,lesson,group,title,time,detail}];
+    const {id,date,done,goalId,lesson,group,title,time,detail,kind,actualMinutes,optional}=task;
+    return [key,{id,date,done,goalId,lesson,group,title:kind==='medication'?'Lembrete programado':title,time,detail,kind,actualMinutes,optional}];
   }));
   const study=state.journey;
   return {
     schema:1,name:'',goal:{id,title,deadline,lessons},checks,
+    ...(state.routine?{routine:offlinePlan(state.routine),routineHistory:(state.routineHistory??[]).map(offlinePlan)}:{}),
+    ...(state.reminders?{reminders:{start:state.reminders.start,end:state.reminders.end,categories:state.reminders.categories}}:{}),
     vacation:state.vacation?{start:state.vacation.start,paused:state.vacation.paused}:null,
     returnDate:state.returnDate,returnGoals:state.returnGoals,vacationHistory:(state.vacationHistory??[]).map(({start,end,paused})=>({start,end,paused})),reducedMotion:state.reducedMotion,timeZone:state.timeZone,
     events:state.events.filter(event=>event.type==='Imprevisto aprovado').map(event=>({date:event.date,type:event.type,detail:''})),
     ...(study?{journey:{track:study.track,completed:study.completed??[],sessions:(study.sessions??[]).map(({id,courseId,date,milliseconds})=>({id,courseId,date,milliseconds})),notes:{},applications:[],timer:study.timer?{id:study.timer.id,courseId:study.timer.courseId,targetMs:study.timer.targetMs,elapsedMs:study.timer.elapsedMs,startedAt:study.timer.startedAt}:null}}:{})
   };
+}
+
+function offlinePlan(plan){
+ const value=validateRoutine(plan);
+ return {...value,activities:value.activities.map(task=>task.kind==='medication'?{...task,title:'Lembrete programado'}:task)};
 }
 
 export function rememberRoutine(owner,{payload,version}) {
@@ -106,7 +114,7 @@ export function replayChecks(payload, operations) {
     const current=result.checks[`${date}:${taskId}`]?.done??null;
     if (current===after) continue;
     if (current!==before) throw Error('Outro dispositivo alterou o checklist. Descarte a fila para manter a versão da conta.');
-    result={...result,checks:{...result.checks,[`${date}:${taskId}`]:{...task,date,done:after}}};
+    result={...result,checks:{...result.checks,[`${date}:${taskId}`]:{...result.checks[`${date}:${taskId}`],...task,date,done:after}}};
   }
   return result;
 }

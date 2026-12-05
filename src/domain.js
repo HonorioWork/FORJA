@@ -1,3 +1,5 @@
+import {personalTasks,routineFor} from './routine-plan.js';
+
 export const dayKey = (date = new Date(),timeZone) => timeZone
   ? new Intl.DateTimeFormat('sv-SE',{timeZone,year:'numeric',month:'2-digit',day:'2-digit'}).format(date)
   : `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`;
@@ -24,6 +26,13 @@ export function startVacation(s,paused,date=dayKey()) {
 export function tasksFor(s, date=dayKey()) {
   const base=[{id:'sleep',group:'saude',time:'00h–08h',title:'Uma noite de descanso',detail:'Meta de sono: 8 horas'},{id:'food',group:'saude',time:'Ao longo do dia',title:'Cuidar da alimentação',detail:'Reservar tempo para refeições e água'}];
   const pausedGoals=vacationPause(s,date);
+  const custom=routineFor(s,date);
+  if(custom){
+    const gentle=s.returnDate&&date>=s.returnDate&&date<=addDays(s.returnDate,5)&&weekdays(s.returnDate,date)<=3?s.returnGoals??defaultPause:[];
+    const incidents=s.events.filter(event=>event.date===date&&event.type==='Imprevisto aprovado').flatMap(event=>event.affected??['study']);
+    const plan=personalTasks(custom,date,pausedGoals,gentle,incidents);
+    return plan.filter(task=>task.id!=='cisco-study'||s.journey?.track&&s.journey.completed.length<8);
+  }
   const weekday=dateOf(date).getDay(); if([0,6].includes(weekday)) return base;
   const gentle=s.returnDate && date>=s.returnDate && weekdays(s.returnDate,date)<=3;
   const gentleWorkout=gentle&&(s.returnGoals??defaultPause).includes('workout');
@@ -42,7 +51,7 @@ export function tasksFor(s, date=dayKey()) {
 }
 export function toggleTask(s, task, date=dayKey()) {
   const next=structuredClone(s), key=`${date}:${task.id}`;
-  next.checks[key]={...task,date,done:!s.checks[key]?.done}; return next;
+  next.checks[key]={...s.checks[key],...task,date,done:!s.checks[key]?.done}; return next;
 }
 export function returnProposal(s, date=dayKey()) {
   const missed=weekdays(s.vacation.start,addDays(date,-1));

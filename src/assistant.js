@@ -1,7 +1,9 @@
-import {studyPlan,motivation} from './domain.js';
+import {dayKey,studyPlan,motivation,tasksFor} from './domain.js';
 import {deepSeekModel,validContext,validMetrics} from './ai-contract.js';
 import {latestFriday,weeklyReport} from './reports.js';
 import {activeCourse,journey} from './journey.js';
+import {nextRoutineTasks,routineMetrics} from './routine-views.js';
+import {routineFor} from './routine-plan.js';
 // Contrato substituível por um provider RAG; nenhuma chamada de modelo neste piloto.
 export const localAssistant={
   id:'local-rules-v1',
@@ -10,7 +12,10 @@ export const localAssistant={
     let text=motivation(); let rule='motivacao-diaria';
     if(/progresso|relat[oó]rio|semana passada/.test(q)){
       const metrics=profileMetrics(state);rule='progresso-registrado';
-      text=`Na última semana fechada na sexta-feira, você registrou ${metrics.tasksDone} conclusões em ${metrics.tasksRecorded} marcações e ${metrics.studyMinutes} minutos de estudo. São os dados registrados no FORJA.`;
+      const today=dayKey(new Date(),state.timeZone??'America/Sao_Paulo');
+      const routine=routineMetrics(state,latestFriday(today),true);
+      const extra=routine?` Trabalho e projetos: ${routine.work} minutos registrados. Treinos: ${routine.workouts} dias. Sono: ${routine.sleep===null?'sem registro':routine.sleep+' minutos por noite em média'}.`:'';
+      text=`Na última semana fechada na sexta-feira, você registrou ${metrics.tasksDone} conclusões em ${metrics.tasksRecorded} marcações e ${metrics.studyMinutes} minutos de estudo.${extra}`;
     }
     else if(/estud|javascript|prazo|objetivo/.test(q)){
       const course=journey(state).track&&activeCourse(state);rule='plano-estudo';
@@ -18,7 +23,16 @@ export const localAssistant={
     }
     else if(/férias|ferias|pausa|cans/.test(q)){rule='pausa';text='Ative as férias em Perfil. Ao retornar, você escolhe estender o prazo ou redistribuir os conteúdos. Os três primeiros dias úteis têm carga reduzida. Nenhum treino ou sono vira dívida.';}
     else if(/saúde|saude|dor|dieta|sono|treino/.test(q)){rule='limite-saude';text='Posso organizar as metas que você definiu: sono 00h–08h e treino seg/qua/sex. Não avalio sintomas nem prescrevo treino ou dieta. Ajuste suas metas às suas necessidades com orientação profissional.';}
-    else if(/reorganiz|rotina|tarefa/.test(q)){rule='reorganizar-rotina';text='Escolha uma tarefa essencial para hoje, preserve refeições e descanso e use Rotina → A vida aconteceu? para revisar mudanças antes de aprová-las.';}
+    else if(/reorganiz|rotina|tarefa|agenda|próxima|pendente|planejamento/.test(q)){
+      rule='reorganizar-rotina';
+      const now=new Date(),timeZone=state.timeZone??'America/Sao_Paulo',date=dayKey(now,timeZone);
+      const time=new Intl.DateTimeFormat('en-GB',{timeZone,hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(now);
+      if(routineFor(state,date)){
+       const next=nextRoutineTasks(state,date,/planejamento|agenda/.test(q)?'00:00':time);
+       const pending=tasksFor(state,date).filter(task=>task.kind!=='medication'&&!state.checks[`${date}:${task.id}`]?.done).length;
+       text=`Há ${pending} atividades pendentes hoje. ${next.length?next.map(task=>`${task.time}: ${task.title}`).join('; ')+'.':'Você não tem atividades pendentes com início a partir deste horário.'} Para reorganizar, preserve o descanso e revise a proposta em Rotina.`;
+      }else text='Escolha uma tarefa essencial para hoje, preserve refeições e descanso e use Rotina → A vida aconteceu? para revisar mudanças antes de aprová-las.';
+    }
     return {text,rule,sources:[],provider:this.id};
   }
 };

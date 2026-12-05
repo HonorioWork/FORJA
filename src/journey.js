@@ -6,7 +6,7 @@ export const courses = [
  ['linux','Linux Unhatched',8],['cyber','Introdução à Cibersegurança',6],
  ['endpoint','Endpoint Security',27],['js1','JavaScript Essentials 1',40],
  ['js2','JavaScript Essentials 2',50],['python2','Python Essentials 2',40]
-].map(([id,title,hours])=>({id,title,hours,url:'https://www.netacad.com/',verified:false}));
+].map(([id,title,hours])=>({id,title,hours,url:id==='linux'?'https://www.netacad.com/pt/courses/linux-unhatched':'https://www.netacad.com/',verified:id==='linux'}));
 export const statuses=['oportunidade','candidatura enviada','análise','entrevista','proposta','contratação','encerrada'];
 export function journey(s){return s.journey??{completed:[],sessions:[],applications:[],notes:{},timer:null};}
 export function activeCourse(s){return courses.find(c=>!journey(s).completed.includes(c.id))??null;}

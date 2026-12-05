@@ -16,7 +16,7 @@ export function printMural(state, options) {
   const days = datesFor('week',options.date);
   const format = new Intl.DateTimeFormat('pt-BR',{weekday:'long',day:'numeric',month:'numeric'});
   const sections = days.map(day=>{
-    const tasks = tasksFor(state,day).filter(task=>!(options.hideHealth&&task.group==='saude')&&!(options.hideGoal&&task.group==='estudos'));
+    const tasks = tasksFor(state,day).filter(task=>task.kind!=='medication'&&!(options.hideHealth&&['saude','sono','higiene'].includes(task.group))&&!(options.hideGoal&&task.group==='estudos'));
     return `<section class="mural-day"><h3>${esc(format.format(dateOf(day)))}</h3>${tasks.length?`<ul>${tasks.map(task=>{
       const done = !options.hideChecks && state.checks[`${day}:${task.id}`]?.done;
       return `<li>${done?'☑':'☐'} ${esc(task.time)} · ${esc(task.title)}</li>`;
