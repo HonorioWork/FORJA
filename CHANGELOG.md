@@ -1,6 +1,9 @@
 # Alterações
 
 ## 0.2.0-alpha.1 — em desenvolvimento
+- Calendário em quatro períodos na Rotina, com prazos, eventos pessoais e fuso configurável para a data de referência.
+- Diário privado com edição, exclusão e consentimento por registro. Gateway de IA experimental separado da PWA.
+- Primeira compilação Windows de teste concluída no GitHub Actions, sem assinatura.
 - Central Cisco sequencial com horas estimadas fornecidas pelo piloto, explicitamente não validadas.
 - Confirmação de conclusão independente das horas estudadas; anotações por curso.
 - Cronômetro persistente por timestamps, pausa/retomada e sessões sem duplicação por finalização repetida.

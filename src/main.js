@@ -1,4 +1,5 @@
 import {saveDiary,deleteDiary,diaryPanel} from './diary.js';
+import {addCalendarEvent, calendarPanel, calendarViews, setCalendarZone, validCalendarDate, zonedDay} from './calendar.js';
 import {weeklyReport,calendarICS} from './reports.js';
 import {studyPanel,careerPanel} from './journey-ui.js';
 import {journey,activeCourse,activateTrack,completeCourse,timerStart,timerPause,timerResume,timerFinish,courseNote,addApplication,changeApplication,elapsed,csv} from './journey.js';
@@ -12,6 +13,8 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const logo=`<span class="brand"><img src="${import.meta.env.BASE_URL}icon.svg" alt="" width="42" height="42">FORJA</span>`;
 let state=null,user=null,version=0,demo=false,tab='Início',filter='todos',date=dayKey(),busy=false,notice='',authMode='login',authEmail='',verifiedRecovery=false,proposal=null,answer=null;
 const demoKey='forja:demonstracao:v1';
+let calendarView='week', calendarDate=null;
+const panels = {Início:home, Rotina:()=>routine()+studyPanel(state)+calendarPanel(state,calendarView,calendarDate??zonedDay(new Date(),state.timeZone)), 'Forja IA':ai, Perfil:()=>profile()+careerPanel(state)+diaryPanel(state,demo)};
 const tabs=[['Início','⌂'],['Rotina','▦'],['Forja IA','✧'],['Perfil','◯']];
 const btn=(text,action,cls='')=>`<button class="${cls}" data-action="${action}">${text}</button>`;
 function message(text){notice=text;render();}
@@ -41,7 +44,7 @@ function dialog(){if(!proposal)return '';return `<div class="modal-backdrop"><se
 function mural(){return `<section class="print-only"><h1>FORJA — Meu mural</h1><h2>${esc(state.goal.title)}</h2><p>Prazo: ${esc(state.goal.deadline)} · ${completedLessons(state).size}/${state.goal.lessons.length} conteúdos</p><table><thead><tr><th>Dia</th><th>Sono</th><th>Movimento</th><th>Estudo</th><th>Alimentação</th></tr></thead><tbody>${['Segunda','Terça','Quarta','Quinta','Sexta'].map((d,i)=>`<tr><td>${d}</td><td>□ 00h–08h</td><td>${i%2===0?'□ Flexões 2×5<br>□ Abdominais 2×10':'Descanso'}</td><td>□ ${esc(state.goal.title)}</td><td>□ Refeições e água</td></tr>`).join('')}</tbody></table><p>${state.vacation?'Férias ativas: estudos e treinos pausados.':state.returnDate?'Retorno gradual: reduzir carga nos três primeiros dias úteis após '+esc(state.returnDate):''}</p><p>${esc(motivation())}</p><p>Planejamento pessoal. Sem compensar sono ou treino.</p></section>`;}
 function render(){document.documentElement.classList.toggle('reduce-motion',!!state?.reducedMotion);
  if(!state){app.innerHTML=(authMode==='landing'?landing():auth())+`<div role="status" class="notice">${esc(notice)}</div>`;return;}
- app.innerHTML=`<div class="app-shell"><aside class="sidebar">${logo}<nav aria-label="Principal">${tabs.map(([name,icon])=>`<button data-tab="${name}" ${tab===name?'aria-current="page"':''}><span aria-hidden="true">${icon}</span>${name}</button>`).join('')}</nav><div class="sidebar-bottom"><span class="eyebrow">EVOLUIR É UM PROCESSO.</span><p>Respeite o seu ritmo.</p><small>FORJA / ALPHA 0.2</small></div></aside><div class="workspace"><header class="app-header"><span class="mobile-brand">${logo}</span><span class="header-date">${new Intl.DateTimeFormat('pt-BR',{weekday:'long',day:'numeric',month:'long'}).format(new Date(date+'T12:00:00'))}</span><span class="badge">${demo?'DEMONSTRAÇÃO':busy?'SALVANDO…':'CONTA PRIVADA'}${state.vacation?' · FÉRIAS':''}</span></header><main id="main">${({Início:home,Rotina:routine,'Forja IA':ai,Perfil:profile})[tab]()}${tab==='Rotina'?studyPanel(state):tab==='Perfil'?careerPanel(state)+diaryPanel(state,demo):''}</main><footer class="app-footer">Sua evolução. Suas regras. Seu futuro.</footer></div></div><div role="status" class="notice">${esc(notice)}</div>${dialog()}${mural()}`;
+ app.innerHTML=`<div class="app-shell"><aside class="sidebar">${logo}<nav aria-label="Principal">${tabs.map(([name,icon])=>`<button data-tab="${name}" ${tab===name?'aria-current="page"':''}><span aria-hidden="true">${icon}</span>${name}</button>`).join('')}</nav><div class="sidebar-bottom"><span class="eyebrow">EVOLUIR É UM PROCESSO.</span><p>Respeite o seu ritmo.</p><small>FORJA / ALPHA 0.2</small></div></aside><div class="workspace"><header class="app-header"><span class="mobile-brand">${logo}</span><span class="header-date">${new Intl.DateTimeFormat('pt-BR',{weekday:'long',day:'numeric',month:'long'}).format(new Date(date+'T12:00:00'))}</span><span class="badge">${demo?'DEMONSTRAÇÃO':busy?'SALVANDO…':'CONTA PRIVADA'}${state.vacation?' · FÉRIAS':''}</span></header><main id="main">${panels[tab]()}</main><footer class="app-footer">Sua evolução. Suas regras. Seu futuro.</footer></div></div><div role="status" class="notice">${esc(notice)}</div>${dialog()}${mural()}`;
  if(proposal){app.querySelector('.app-shell').inert=true;app.querySelector('.modal button')?.focus();}
 }
 async function persist(next){if(busy)return;busy=true;notice='';render();try{if(demo){localStorage.setItem(demoKey,JSON.stringify(next));state=next;}else{if(!navigator.onLine)throw Error('Sem conexão. Reconecte para salvar na sua conta.');const row=await saveState(user.id,next,version);state=row.payload;version=row.version;}notice=demo?'Salvo nesta demonstração.':'Alteração salva.';}catch(e){notice=e.message||'Não foi possível salvar. Tente novamente.';}finally{busy=false;render();}}
@@ -72,7 +75,18 @@ app.addEventListener('click',async e=>{const target=e.target.closest('button');i
  }catch(error){message(error.message||'Não foi possível concluir.');}});
 app.addEventListener('change',async e=>{if(e.target.dataset.application){await persist(changeApplication(state,e.target.dataset.application,e.target.value));return;}if(e.target.dataset.task){const task=tasksFor(state,date).find(t=>t.id===e.target.dataset.task);if(task)await persist(toggleTask(state,task,date));}if(e.target.id==='routine-date'){date=e.target.value||dayKey();if(date>dayKey())date=dayKey();render();}if(e.target.id==='reduce-motion')await persist({...state,reducedMotion:e.target.checked});});
 app.addEventListener('submit',async e=>{e.preventDefault();if(busy)return;const f=new FormData(e.target);
+ if(e.target.id==='calendar-form'){
+  const view=f.get('view'), selected=f.get('date');
+  if(!Object.hasOwn(calendarViews,view)||!validCalendarDate(selected))return message('Período inválido.');
+  calendarView=view;
+  calendarDate=selected;
+  render();
+  document.querySelector('#calendar-form button')?.focus();
+  return;
+ }
  try {
+ if(e.target.id==='calendar-event-form'){const next=addCalendarEvent(state,Object.fromEntries(f));calendarDate=f.get('date');await persist(next);return;}
+ if(e.target.id==='calendar-zone-form'){const next=setCalendarZone(state,f.get('zone'));calendarDate=null;await persist(next);return;}
  if(e.target.id==='diary-form'){if(demo)throw Error('Entre em uma conta para usar o diário.');await persist(saveDiary(state,{id:f.get('id')||undefined,date:f.get('date'),mood:Number(f.get('mood')),energy:Number(f.get('energy')),text:f.get('text'),aiConsent:f.get('aiConsent')==='on'}));return;}
  if(e.target.id==='focus-start'){await persist(timerStart(state,Number(f.get('minutes'))));return;}
  if(e.target.id==='course-note'){await persist(courseNote(state,String(f.get('note'))));return;}

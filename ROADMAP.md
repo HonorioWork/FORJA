@@ -15,7 +15,7 @@ Estado: alpha incremental, não é entrega integral dos 17 RF.
 | 09 Foco | Implementado básico | Validação visual/dispositivos, vínculo com metas diárias |
 | 10 Carreira | Empresa/cargo/salário/modalidade/local/link/data/próxima etapa/notas/situação/histórico | Edição completa, filtros, metas e lembretes |
 | 11 Offline | Cache público da 0.1 | IndexedDB, fila, conflitos e limpeza |
-| 12 Calendário | Exportação de prazo ICS e utilitário de mês | Visualizações e fusos personalizáveis |
+| 12 Calendário | Dia, semana, mês e ano; rotina, prazo, registros e eventos manuais; fuso da data de referência; ICS de prazo | Feriados automáticos, edição/exclusão de eventos, integração Google e fuso compartilhado com rotina/sessões |
 | 13 Mural | Impressão 0.1 preservada | A3, ocultação e rotina personalizada |
 | 14 Backup | JSON, CSV, ICS e impressão existentes | Importação validada, ZIP, exclusão de conta |
 | 15 Desktop | Tauri e workflow Windows geraram instalador de teste no commit d49454d | Testar instalação, notificações, bandeja, startup e updater |

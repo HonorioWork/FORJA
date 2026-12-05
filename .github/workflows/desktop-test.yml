@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [forja-0.2]
-    paths: ['src-tauri/**', '.github/workflows/desktop-test.yml']
+    paths: ['src-tauri/**', 'src/**', 'public/**', 'infra/**', 'tests/**', 'scripts/**', 'package.json', 'pnpm-lock.yaml', 'index.html', 'vite.config.js', '.github/workflows/desktop-test.yml']
 permissions:
   contents: read
 jobs:

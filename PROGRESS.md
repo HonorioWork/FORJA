@@ -9,6 +9,7 @@
 - Branch `forja-0.2`, commit inicial d49454d publicado. Main/site preservados.
 - Cursos sequenciais, ativação explícita na agenda, notas, foco persistente, carreira, diário privado, CSV/ICS e resumo semanal implementados parcialmente (matriz em ROADMAP.md).
 - Em 05/12/2026, lint, 21 testes e build web passaram na revisão com diário e gateway.
+- Calendário integrado à aba Rotina com dia, semana, mês e ano, eventos manuais e fuso da data de referência. Lint, 24 testes e build web passaram após essa mudança.
 - Build web passou; teste UI local confirmou ativação Cisco, cronômetro pausado persistente após reload e avanço explícito para segundo curso. Corrigidos resumos que ainda mostravam conteúdos JavaScript.
 - CI Windows concluiu com sucesso no commit d49454d e gerou o artefato de teste sem assinatura: https://github.com/HonorioWork/FORJA/actions/runs/47397184053/artifacts/15876389465 . Instalação física e assinatura ainda pendentes. Esse instalador antecede diário e gateway.
 - Gateway IA separado: validação de sessão injetável, consentimento, CORS, limites e esquema; testes HTTP locais passaram com permissão de loopback. Modelo e Supabase real não testados no gateway.
@@ -21,6 +22,6 @@
 - Catálogo Cisco não retornou conteúdo na consulta inicial; horas informadas pelo usuário ainda não validadas.
 
 ## Próximo checkpoint
-- Publicar a revisão validada e gerar novo instalador após consolidar a próxima rodada de mudanças.
+- Conferir o novo CI Windows disparado pela revisão do calendário. Instalar e verificar o artefato antes de oferecer release candidata.
 - Continuar certificados/Storage e XP servidor, offline e demais pendências da matriz. Não interpretar código preparado como implantação.
 - Ao retomar após limite de uso, continuar deste arquivo e consultar git status, sem recriar o projeto. Não há retomada automática durante interrupção da execução.
