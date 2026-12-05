@@ -1,5 +1,11 @@
 # Implantação FORJA
 
+## Beta.2 — rotina automática
+
+- A correção do relatório semanal e do layout móvel chegou ao [site publicado](https://honoriowork.github.io/FORJA/) a partir do commit `9ee47ac`. A sessão autenticada mostrou a rotina e a sincronização sem pendências. Cadastro público segue fechado.
+- [Deploy Pages](https://github.com/HonorioWork/FORJA/actions/runs/47583919819) · [Build Windows](https://github.com/HonorioWork/FORJA/actions/runs/47583919804)
+- [Beta.2 no GitHub Releases](https://github.com/HonorioWork/FORJA/releases/tag/v0.2.0-beta.2) com instalador, portátil e SHA-256 conferidos. O portátil abriu no Windows em perfil isolado.
+
 ## Beta pessoal — 05/12/2026
 
 - Projeto ativo da Beta `cstgmvifksyingwsocvl`, criado em São Paulo na organização Work. As quatro migrações foram executadas e a API confirmou cadastro público fechado.
