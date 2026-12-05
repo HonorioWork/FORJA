@@ -32,7 +32,7 @@ A tabela concede apenas SELECT/INSERT/UPDATE/DELETE a `authenticated`, com RLS e
 
 Fluxo implementado: `resetPasswordForEmail(email)` → e-mail com `{{ .Token }}` → `verifyOtp({email, token, type: 'recovery'})` → `updateUser({password})` → `signOut()`. A redefinição usa um cliente separado com sessão apenas em memória. Recarregar a página durante a recuperação exige iniciar novamente. Erros de código inválido/expirado não liberam o formulário de senha.
 
-O tipo `recovery` consta nos tipos oficiais `EmailOtpType`; os templates documentam Token como OTP numérico. Portanto, o mecanismo é suportado. A entrega não comprova envio real pelo SMTP: falta o projeto de destino. Na confirmação inicial, usa-se `verifyOtp` com `type: 'email'`. O app deliberadamente não processa tokens de links; os dois templates numéricos são necessários.
+O tipo `recovery` consta nos tipos oficiais `EmailOtpType`; os templates documentam Token como OTP numérico. O projeto FORJA `jmjtqycdancyjscbjsop` existe. Faltam configurar Auth no painel e um remetente SMTP autorizado e testar a entrega real. O remetente padrão aceita somente membros da equipe do projeto. Na confirmação inicial, usa-se `verifyOtp` com `type: 'email'`. Os dois templates numéricos são necessários.
 
 Referências consultadas em 03–04/12/2026:
 

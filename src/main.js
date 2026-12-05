@@ -1,6 +1,8 @@
 import {saveDiary,deleteDiary,diaryPanel} from './diary.js';
 import {addCalendarEvent, calendarPanel, calendarViews, setCalendarZone, validCalendarDate, zonedDay} from './calendar.js';
 import {muralPanel, printMural, printOptions} from './mural.js';
+import {addCertificate, certificatePanel, certificateSummary, deleteCertificate, downloadCertificate, listCertificates} from './certificates.js';
+import {loadXp, xpPanel} from './xp.js';
 import {weeklyReport,calendarICS} from './reports.js';
 import {studyPanel,careerPanel} from './journey-ui.js';
 import {journey,activeCourse,activateTrack,completeCourse,timerStart,timerPause,timerResume,timerFinish,courseNote,addApplication,changeApplication,elapsed,csv} from './journey.js';
@@ -16,7 +18,32 @@ let state=null,user=null,version=0,demo=false,tab='Início',filter='todos',date=
 const demoKey='forja:demonstracao:v1';
 let calendarView='week', calendarDate=null;
 let muralOptions=null;
-const panels = {Início:home, Rotina:()=>routine()+studyPanel(state)+calendarPanel(state,calendarView,calendarDate??zonedDay(new Date(),state.timeZone)), 'Forja IA':ai, Perfil:()=>profile()+muralPanel(date)+careerPanel(state)+diaryPanel(state,demo)};
+let certificates={owner:null,rows:[]}, xp={owner:null,result:null};
+const ownCertificates=()=>user&&certificates.owner===user.id?certificates.rows:[];
+const panels = {Início:home, Rotina:()=>routine()+studyPanel(state)+calendarPanel(state,calendarView,calendarDate??zonedDay(new Date(),state.timeZone)), 'Forja IA':ai, Perfil:()=>profile()+xpPanel(!demo&&xp.owner===user?.id?xp.result:null)+muralPanel(date)+careerPanel(state)+diaryPanel(state,demo)+certificatePanel(ownCertificates(),demo?null:user?.id)};
+
+async function refreshXp(owner) {
+ try {
+  const result=await loadXp(supabase,owner);
+  if(user?.id===owner&&!demo){xp={owner,result};if(tab==='Perfil'&&!busy)render();}
+ } catch { /* The rest of the profile remains available if XP cannot synchronize. */ }
+}
+
+async function certificateOperation(operation, success='Certificados atualizados.') {
+ if (!user || demo || busy) return;
+ const owner=user.id;
+ busy=true;
+ let messageText=success;
+ try {
+  try { await operation(owner); }
+  catch (error) { messageText=error.message??'Não foi possível concluir.'; }
+  if (user?.id===owner) {
+   const rows=await listCertificates(supabase,owner);
+   if (user?.id===owner) certificates={owner,rows};
+  }
+ } catch { if (messageText===success) messageText='Não foi possível atualizar a lista de certificados.'; }
+ finally {busy=false;if(user?.id===owner)message(messageText);}
+}
 const tabs=[['Início','⌂'],['Rotina','▦'],['Forja IA','✧'],['Perfil','◯']];
 const btn=(text,action,cls='')=>`<button class="${cls}" data-action="${action}">${text}</button>`;
 function message(text){notice=text;render();}
@@ -50,7 +77,7 @@ function render(){document.documentElement.classList.toggle('reduce-motion',!!st
 }
 async function persist(next){if(busy)return;busy=true;notice='';render();try{if(demo){localStorage.setItem(demoKey,JSON.stringify(next));state=next;}else{if(!navigator.onLine)throw Error('Sem conexão. Reconecte para salvar na sua conta.');const row=await saveState(user.id,next,version);state=row.payload;version=row.version;}notice=demo?'Salvo nesta demonstração.':'Alteração salva.';}catch(e){notice=e.message||'Não foi possível salvar. Tente novamente.';}finally{busy=false;render();}}
 async function reload(){if(demo){state=JSON.parse(localStorage.getItem(demoKey)||'null')||initialState();return;}const row=await loadState(user.id);state=row.payload;version=row.version;}
-async function signout(){if(!demo&&supabase)assertResult(await supabase.auth.signOut());state=null;user=null;demo=false;verifiedRecovery=false;authMode='landing';notice='';proposal=null;answer=null;render();}
+async function signout(){if(!demo&&supabase)assertResult(await supabase.auth.signOut());state=null;user=null;certificates={owner:null,rows:[]};demo=false;verifiedRecovery=false;authMode='landing';notice='';proposal=null;answer=null;render();}
 app.addEventListener('click',async e=>{const target=e.target.closest('button');if(!target||busy)return;const action=target.dataset.action;try{
  if(target.dataset.diaryEdit&&!demo){const item=state.diary.find(x=>x.id===target.dataset.diaryEdit),form=document.querySelector('#diary-form');for(const name of ['id','date','mood','energy','text'])form.elements[name].value=item[name];form.elements.aiConsent.checked=item.aiConsent;form.elements.text.focus();return;}
  if(target.dataset.diaryDelete&&!demo){if(window.confirm('Excluir definitivamente este registro do diário?'))await persist(deleteDiary(state,target.dataset.diaryDelete));return;}
@@ -59,7 +86,11 @@ app.addEventListener('click',async e=>{const target=e.target.closest('button');i
  if(action==='ics'){download(calendarICS(state),'text/calendar','forja.ics');return;}
  if(action==='report'){const r=weeklyReport(state,dayKey());message('Últimos 7 dias: '+r.current.completed+' conclusões; '+r.current.studyMinutes+' minutos de foco. Semana anterior: '+r.previous.completed+' conclusões. '+r.missing.join(' '));return;}
  if(action==='csv'){download(csv(state),'text/csv',`forja-${dayKey()}.csv`);return;}
- if(target.dataset.tab){tab=target.dataset.tab;date=dayKey();notice='';render();window.scrollTo(0,0);return;}
+ if(target.dataset.tab){tab=target.dataset.tab;date=dayKey();notice='';render();window.scrollTo(0,0);if(tab==='Perfil'&&user&&!demo){const owner=user.id;await Promise.all([refreshXp(owner),certificates.owner!==owner?certificateOperation(()=>{}):Promise.resolve()]);}return;}
+ if(action==='cert-refresh'){await certificateOperation(()=>{});return;}
+ if(action==='cert-summary'&&user&&!demo){download(certificateSummary(ownCertificates()),'text/plain','forja-resumo-profissional.txt');return;}
+ if(target.dataset.certDownload&&user&&!demo){const owner=user.id,row=ownCertificates().find(item=>item.id===target.dataset.certDownload);if(row?.file_extension){const blob=await downloadCertificate(supabase,row);if(user?.id===owner)download(blob,'application/octet-stream',`certificado.${row.file_extension}`);}return;}
+ if(target.dataset.certDelete&&user&&!demo){const row=ownCertificates().find(item=>item.id===target.dataset.certDelete);if(row&&window.confirm('Excluir o certificado e seu anexo?'))await certificateOperation(()=>deleteCertificate(supabase,row),'Certificado excluído.');return;}
  if(target.dataset.filter){filter=target.dataset.filter;render();return;}
  if(['landing','login','signup','recover'].includes(action)){authMode=action;notice='';verifiedRecovery=false;render();}
  if(action==='demo'){demo=true;await reload();tab='Início';render();window.scrollTo(0,0);}
@@ -86,6 +117,7 @@ app.addEventListener('submit',async e=>{e.preventDefault();if(busy)return;const 
   return;
  }
  try {
+ if(e.target.id==='certificate-form'){await certificateOperation(owner=>addCertificate(supabase,owner,f),'Certificado cadastrado.');return;}
  if(e.target.id==='mural-form'){
   muralOptions=printOptions(Object.fromEntries(f));
   render();
@@ -123,7 +155,7 @@ document.addEventListener('keydown',e=>{if(!proposal)return;if(e.key==='Escape')
 window.addEventListener('offline',()=>message('Sem conexão. Contas reais precisam de internet para salvar.'));
 window.addEventListener('online',()=>message('Conexão restabelecida. Você já pode atualizar seus dados.'));
 authMode='landing';render();
-if(supabase){supabase.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_IN'&&user&&session?.user.id!==user.id&&!demo){state=null;user=null;notice='A conta mudou em outra aba. Entre novamente ou recarregue.';authMode='login';render();}if(event==='SIGNED_OUT'&&!demo){state=null;user=null;verifiedRecovery=false;authMode='login';render();}});supabase.auth.getSession().then(async({data,error})=>{if(error)throw error;if(data.session&&!demo){user=data.session.user;await reload();render();}}).catch(e=>message(e.message));}
+if(supabase){supabase.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_IN'&&user&&session?.user.id!==user.id&&!demo){state=null;user=null;certificates={owner:null,rows:[]};notice='A conta mudou em outra aba. Entre novamente ou recarregue.';authMode='login';render();}if(event==='SIGNED_OUT'&&!demo){state=null;user=null;certificates={owner:null,rows:[]};verifiedRecovery=false;authMode='login';render();}});supabase.auth.getSession().then(async({data,error})=>{if(error)throw error;if(data.session&&!demo){user=data.session.user;await reload();render();}}).catch(e=>message(e.message));}
 if('serviceWorker' in navigator&&import.meta.env.PROD)navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`,{scope:import.meta.env.BASE_URL}).catch(()=>message('Não foi possível ativar o modo instalável neste navegador.'));
 
 function download(content,type,name){const url=URL.createObjectURL(new Blob([content],{type}));const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}

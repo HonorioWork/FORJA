@@ -6,6 +6,9 @@
 - Pasta anterior preservada como cópia de segurança. Nenhum dado remoto alterado.
 
 ## Em execução
+- Autenticação: OTP `Token` reconfirmado na documentação. O projeto correto está acessível no conector de banco, que não configura Auth/SMTP. Nenhuma credencial SMTP autorizada foi encontrada; conta pública continua desativada.
+- Certificados: interface privada e migração aplicada ao Supabase FORJA. Bucket privado, limite de 8 MB, três políticas de arquivo e RLS de metadados verificados. PostgreSQL local testa arquivos A/B; Supabase remoto testa metadados A/B em transação revertida. Falta upload real autenticado.
+- XP: migração aplicada ao Supabase FORJA. A/B e remarcação sem duplicidade verificados em transação revertida. Os registros pessoais são autodeclarados; XP não atesta realização externa. Meta semanal inicial: estudo em cinco dias úteis.
 - Branch `forja-0.2`, commit inicial d49454d publicado. Main/site preservados.
 - Cursos sequenciais, ativação explícita na agenda, notas, foco persistente, carreira, diário privado, CSV/ICS e resumo semanal implementados parcialmente (matriz em ROADMAP.md).
 - Em 05/12/2026, lint, 21 testes e build web passaram na revisão com diário e gateway.
@@ -24,5 +27,5 @@
 
 ## Próximo checkpoint
 - Conferir a compilação Windows do último commit na branch `forja-0.2`. Instalar e verificar o artefato antes de oferecer release candidata.
-- Continuar certificados/Storage e XP servidor, offline e demais pendências da matriz. Não interpretar código preparado como implantação.
+- Continuar armazenamento offline e sincronização com resolução de conflitos, depois os demais requisitos da matriz.
 - Ao retomar após limite de uso, continuar deste arquivo e consultar git status, sem recriar o projeto. Não há retomada automática durante interrupção da execução.

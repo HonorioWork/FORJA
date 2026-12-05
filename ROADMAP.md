@@ -5,8 +5,8 @@ Estado: alpha incremental, não é entrega integral dos 17 RF.
 | RF | Estado real nesta revisão | Falta |
 | --- | --- | --- |
 | 01 Estudos | Lista sequencial, confirmação explícita, notas, sessões persistidas | Validar catálogo, módulos oficiais, unificar objetivo anterior/agenda, prazos por curso |
-| 02 Certificados | Pendente | Storage privado, validação, competências, exportação |
-| 03 XP | Pendente | Ledger transacional e cálculo no servidor |
+| 02 Certificados | Cadastro, competências, resumo profissional, upload e download privados; RLS aplicada e isolamento de metadados verificado | Testar upload/download com conta real, edição e ZIP |
+| 03 XP | Livro de XP transacional no Postgres, pontos e histórico por usuário; repetição testada local e remotamente | Validar interface com conta real e módulos Cisco; metas semanais personalizáveis e sem penalização por pausas |
 | 04 Férias | Base 0.1 preservada | Períodos completos, pausas seletivas, incidentes com duração |
 | 05 Relatórios | Resumo sob demanda de registros e comparação | Agendamento sexta, sono, consistência com metas históricas |
 | 06 Diário | CRUD e consentimento por registro; exportação JSON; bloqueado na demonstração | Teste ponta a ponta com conta real; IA não consome o diário |
