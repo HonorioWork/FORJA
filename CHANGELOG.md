@@ -1,5 +1,10 @@
 # Alterações
 
+## 0.2.0-beta.2 — rotina pessoal
+
+- O resumo da rotina mais recente com fechamento na sexta-feira aparece no Início.
+- Os filtros da rotina quebram em linhas em telas estreitas, preservando o checklist e o calendário.
+
 ## 0.2.0-beta.1 — piloto pessoal
 
 - Login com conta criada pelo administrador e cadastro público fechado no novo projeto Supabase.

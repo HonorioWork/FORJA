@@ -7,7 +7,7 @@ import {clearChecks, forgetRoutine, pendingChecks, queueCheck, queueFocus, readR
 import {backupJSON, makeBackupZip, mergeHistory} from './backup.js';
 import {dueReminders, reminderPanel, reminderSettings} from './reminders.js';
 import {addCareerGoal, careerGoalPanel, completeCareerGoal} from './career-goals.js';
-import {latestFriday,weeklyReport,calendarICS} from './reports.js';
+import {latestFriday,routineReportDay,weeklyReport,calendarICS} from './reports.js';
 import {studyPanel} from './journey-ui.js';
 import {careerPanel} from './career-ui.js';
 import {journey,activeCourse,activateTrack,completeCourse,timerStart,timerPause,timerResume,timerFinish,courseNote,editCoursePlan,markCourseModule,addApplication,editApplication,changeApplication,elapsed,csv} from './journey.js';
@@ -33,7 +33,22 @@ let certificateEdit=null;
 let pending=0, career={};
 let snapshotOnly=false;
 const ownCertificates=()=>user&&certificates.owner===user.id?certificates.rows:[];
-const panels = {Início:()=>home()+routineSummary(state,date), Rotina:routinePage, 'Forja IA':ai, Perfil:()=>!demo&&(!navigator.onLine||snapshotOnly)?offlinePanel():profile()+offlinePanel()+xpPanel(!demo&&xp.owner===user?.id?xp.result:null)+muralPanel(date)+careerPanel(state,career)+careerGoalPanel(state)+reminderPanel(state.reminders)+diaryPanel(state,demo)+certificatePanel(ownCertificates(),demo?null:user?.id,certificateEdit)};
+const panels = {Início:()=>home()+routineSummary(state,date)+routineReportPanel(), Rotina:routinePage, 'Forja IA':ai, Perfil:()=>!demo&&(!navigator.onLine||snapshotOnly)?offlinePanel():profile()+offlinePanel()+xpPanel(!demo&&xp.owner===user?.id?xp.result:null)+muralPanel(date)+careerPanel(state,career)+careerGoalPanel(state)+reminderPanel(state.reminders)+diaryPanel(state,demo)+certificatePanel(ownCertificates(),demo?null:user?.id,certificateEdit)};
+
+function reportText(end){
+ const report=weeklyReport(state,end);
+ const {completed,recorded,rate,studyMinutes}=report.current;
+ const completion=rate===null?'Nenhuma marcação registrada.':`${completed}/${recorded} marcações concluídas (${rate}%).`;
+ const metrics=routineMetrics(state,end,true);
+ const extra=metrics?`Trabalho e projetos: ${metrics.work} min. Exercícios: ${metrics.workouts} dias. Sono: ${metrics.sleep===null?'sem registro':metrics.sleep+' min por noite em média'}. `:'';
+ return `Semana encerrada em ${end}. ${completion} ${studyMinutes} min de foco. Semana anterior: ${report.previous.completed} conclusões. ${extra}${report.missing.slice(metrics?1:0).join(' ')}`;
+}
+
+function routineReportPanel(){
+ if(snapshotOnly)return '';
+ const end=routineReportDay(state,accountDay());
+ return end?`<section class="panel"><h2>Resumo semanal</h2><p>${esc(reportText(end))}</p></section>`:'';
+}
 
 function offlinePanel() {
  if(demo||!user)return '';
@@ -254,11 +269,7 @@ app.addEventListener('click',async e=>{const target=e.target.closest('button');i
  if(target.dataset.journey){const actions={pause:timerPause,resume:timerResume,finish:timerFinish};await changeFocus(actions[target.dataset.journey](state));return;}
  if(action==='ics'){download(calendarICS(state),'text/calendar','forja.ics');return;}
  if(action==='report'){
-  const r=weeklyReport(state,latestFriday(zonedDay(new Date(),state.timeZone)));
-  const completion=r.current.rate===null?'Nenhuma marcação registrada.':`${r.current.completed}/${r.current.recorded} marcações concluídas (${r.current.rate}%).`;
-  const metrics=routineMetrics(state,r.end,true);
-  const extra=metrics?`Trabalho e projetos: ${metrics.work} min. Exercícios: ${metrics.workouts} dias. Sono: ${metrics.sleep===null?'sem registro':metrics.sleep+' min por noite em média'}. `:'';
-  message(`Semana encerrada em ${r.end}. ${completion} ${r.current.studyMinutes} min de foco. Semana anterior: ${r.previous.completed} conclusões. ${extra}${r.missing.slice(metrics?1:0).join(' ')}`);
+  message(reportText(latestFriday(accountDay())));
   return;
  }
  if(action==='csv'){download(csv(state),'text/csv',`forja-${accountDay()}.csv`);return;}

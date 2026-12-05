@@ -2,7 +2,7 @@
 
 ## Desenvolvimento 0.2
 
-A branch `forja-0.2` contém a **0.2.0-beta.1** para uso pessoal, com trilha sequencial, foco offline, certificados, carreira, diário privado, backup ZIP e exportações. Veja [ROADMAP.md](ROADMAP.md) e [PROGRESS.md](PROGRESS.md) para os critérios pendentes.
+A branch `forja-0.2` contém a **0.2.0-beta.2** para uso pessoal, com trilha sequencial, foco offline, certificados, carreira, diário privado, backup ZIP e exportações. Veja [ROADMAP.md](ROADMAP.md) e [PROGRESS.md](PROGRESS.md) para os critérios pendentes.
 
 Verificação: `pnpm lint` (sintaxe JavaScript), `pnpm test`, `pnpm build`. Testes HTTP locais exigem permissão de loopback. Diário exige conta real. O gateway em `infra/ai/` pode ser configurado com `VITE_FORJA_AI_URL` e fica desativado por padrão. A interface oferece histórico privado, status e cancelamento. A implantação do DeepSeek gratuito está em [infra/ai](infra/ai/README.md). Desktop: [política e pendências de assinatura](docs/SIGNING.md).
 

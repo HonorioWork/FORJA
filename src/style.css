@@ -3,6 +3,8 @@
 
 .mobile-brand{display:none}@media(max-width:700px){.mobile-brand{display:block}.mobile-brand .brand{font-size:1rem;gap:5px}.mobile-brand img{width:30px;height:30px}.header-date{display:none}}
 
+.filters{flex-wrap:wrap;min-width:0;max-width:100%}
+
 .conversation-layout {display:grid;grid-template-columns:minmax(8rem, 12rem) minmax(0, 1fr);gap:1.25rem;margin-top:1rem}
 .conversation-list {display:flex;flex-direction:column;align-items:stretch;gap:.4rem}
 .conversation-list h2 {font-size:1rem;margin:.5rem 0}

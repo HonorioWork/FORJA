@@ -1,6 +1,6 @@
 # FORJA 0.2 — matriz de entrega
 
-Versão 0.2.0-beta.1 para o piloto pessoal. Google Agenda, Web Push avançado, Authenticode, updater, RAG e memória avançada estão adiados.
+Versão 0.2.0-beta.2 para o piloto pessoal. Google Agenda, Web Push avançado, Authenticode, updater, RAG e memória avançada estão adiados.
 
 | RF | Estado | Implementado e pendência |
 | --- | --- | --- |

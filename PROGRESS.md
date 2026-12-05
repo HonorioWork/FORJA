@@ -71,3 +71,8 @@
 - O mesmo commit gerou o instalador e o portátil de Windows x64. Ambos estão marcados como não assinados e os SHA-256 verificados coincidem com os hashes públicos da release. O portátil abriu em um perfil isolado do Windows. A instalação NSIS não foi executada nesta rodada.
 - Após o deploy, a conta piloto ainda mostrou a rotina e o curso inicial Cisco. A recuperação por e-mail permanece adiada. Motor local disponível e DeepSeek opcional preservado.
 - [Site](https://honoriowork.github.io/FORJA/) · [Release e downloads](https://github.com/HonorioWork/FORJA/releases/tag/v0.2.0-beta.1) · [Pages](https://github.com/HonorioWork/FORJA/actions/runs/47549394753) · [Windows](https://github.com/HonorioWork/FORJA/actions/runs/47549137008)
+
+## Rotina automática do piloto — Beta.2
+
+- Auditadas as 19 atividades únicas do perfil confirmado contra o modelo privado. A correspondência foi integral, inclusive no fuso e nas metas, sem reimportação ou alterações no progresso. Após recarregar, a interface autenticada mostrou agenda, trilha Cisco, foco e XP. Na primeira semana planejada aparecem sessões de estudo em cinco dias e treinos em três dias.
+- Filtros da rotina ajustados para telas estreitas. O resumo semanal existente passa a aparecer no Início após o primeiro fechamento em sexta-feira, usando os registros da conta. A recuperação por e-mail e o servidor opcional DeepSeek seguem com a configuração anterior.
