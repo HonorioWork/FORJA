@@ -26,12 +26,13 @@ jobs:
       - run: pnpm lint
       - run: pnpm test
       - run: rustup update stable --no-self-update
-      - run: cargo install tauri-cli --version 2.13.0 --locked
       - run: node scripts/desktop-icon.mjs
-      - run: cargo tauri build
+      - run: pnpm dlx @tauri-apps/cli@2.13.0 build
         env:
           VITE_BASE_PATH: /
-          VITE_AUTH_ENABLED: 'false'
+          VITE_AUTH_ENABLED: ${{ vars.VITE_AUTH_ENABLED || 'false' }}
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
       - name: Identificar binário de teste e calcular checksum
         shell: pwsh
         run: |

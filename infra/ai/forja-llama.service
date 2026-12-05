@@ -1,0 +1,26 @@
+[Unit]
+Description=FORJA DeepSeek R1 Distill (loopback)
+
+[Service]
+Type=simple
+User=forja-ai
+ExecCondition=/bin/sh /opt/forja/infra/ai/check-model-memory.sh
+LoadCredential=forja-model.token:/etc/forja-model.token
+ExecStart=/opt/forja-model/bin/llama-server -m /opt/forja-model/deepseek-r1-distill-qwen-1.5b-q4_k_m.gguf --alias deepseek-r1:1.5b --api-key-file %d/forja-model.token --cors-origins https://forja.invalid --no-cors-credentials --host 127.0.0.1 --port 8081 -t 2 -tb 2 -c 1024 -np 1 -ngl 0 --cache-ram 0 --reasoning-budget 96 --no-ui --no-warmup --log-disable
+Nice=10
+CPUQuota=100%
+MemoryHigh=1750M
+MemoryMax=2050M
+MemorySwapMax=0
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateDevices=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+IPAddressDeny=any
+IPAddressAllow=localhost
+Restart=no
+
+[Install]
+WantedBy=multi-user.target

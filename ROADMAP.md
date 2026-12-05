@@ -1,6 +1,6 @@
 # FORJA 0.2 — matriz de entrega
 
-Versão 0.2.0-alpha.2. A validação integral depende dos itens abaixo.
+Versão 0.2.0-alpha.3. Prioridade: uso pessoal com DeepSeek gratuito. Google Agenda, Web Push avançado, Authenticode, updater, RAG e memória avançada estão adiados.
 
 | RF | Estado | Implementado e pendência |
 | --- | --- | --- |
@@ -20,6 +20,6 @@ Versão 0.2.0-alpha.2. A validação integral depende dos itens abaixo.
 | 14 Backup | Parcial | JSON, CSV, ICS de prazo, impressão/PDF, ZIP e importação deduplicada de marcações e sessões. Restauração integral e exclusão de conta pendentes. |
 | 15 Desktop | Parcial | Tauri, NSIS, executável direto, bandeja e inicialização optativa configurados. Build alpha.2, instalação, notificações nativas e updater pendentes. |
 | 16 Assinatura | Bloqueado | Processo documentado. Sem chave distribuída de updater ou aprovação SignPath. |
-| 17 IA | Parcial | Regras locais, gateway opcional com Supabase e consentimento por pergunta, resposta validada. Sem acesso autorizado ao Zorin; HTTPS, modelo, RAG e memória pendentes. |
+| 17 IA | Parcial | Conversa, histórico privado, exclusão, interrupção, status, consentimento e fallback. DeepSeek 1.5B Q4_K_M real no Windows com sessão sintética. Zorin, HTTPS, login real e iPhone pendentes; RAG e memória avançada adiados. |
 
 Sem novas contratações. LiveKit do RODA preservado.

@@ -14,13 +14,15 @@ import {journey,activeCourse,activateTrack,completeCourse,timerStart,timerPause,
 import './style.css';
 import {dayKey,addDays,initialState,tasksFor,toggleTask,completedLessons,startVacation,returnProposal,finishVacation,approveUnexpected,studyPlan,motivation} from './domain.js';
 import {supabase,recovery,assertResult,loadState,saveState,redirectTo} from './backend.js';
-import {answerQuestion,gatewayUrl} from './assistant.js';
+import {answerQuestion,gatewayStatus,gatewayUrl,profileMetrics} from './assistant.js';
+import {appendExchange,conversationPanel,priorContext,readChats} from './conversations.js';
 
 const app=document.querySelector('#app');
 const aiEndpoint=gatewayUrl(import.meta.env.VITE_FORJA_AI_URL);
+const chat={owner:null,id:null,rows:[],controller:null,status:null};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const logo=`<span class="brand"><img src="${import.meta.env.BASE_URL}icon.svg" alt="" width="42" height="42">FORJA</span>`;
-let state=null,user=null,version=0,demo=false,tab='Início',filter='todos',date=dayKey(new Date(),'America/Sao_Paulo'),busy=false,notice='',authMode='login',authEmail='',verifiedRecovery=false,proposal=null,answer=null;
+let state=null,user=null,version=0,demo=false,tab='Início',filter='todos',date=dayKey(new Date(),'America/Sao_Paulo'),busy=false,notice='',authMode='login',authEmail='',verifiedRecovery=false,proposal=null;
 const demoKey='forja:demonstracao:v1';
 let calendarView='week', calendarDate=null;
 let muralOptions=null;
@@ -34,6 +36,65 @@ const panels = {Início:home, Rotina:()=>routine()+studyPanel(state)+calendarPan
 function offlinePanel() {
  if(demo||!user)return '';
  return `<section class="panel"><h2>Sincronização</h2><p>${navigator.onLine?'Online':'Offline'} · ${pending} alterações pendentes</p>${(pending||snapshotOnly)&&navigator.onLine?btn('Sincronizar checklist','sync-checks','secondary'):''} ${pending&&navigator.onLine?btn('Descartar fila local','discard-checks','quiet'):''}</section>`;
+}
+
+function chatOwner(){return demo?'demo':user?.id??null;}
+function prepareChat(){
+ const owner=chatOwner();
+ if(owner!==chat.owner){
+  chat.controller?.abort();
+  const rows=readChats(state?.aiChats);
+  Object.assign(chat,{owner,id:rows[0]?.id??crypto.randomUUID(),rows,controller:null,status:null});
+ }
+}
+function resetChat(){chat.controller?.abort();Object.assign(chat,{owner:null,id:null,rows:[],controller:null,status:null});}
+function canStoreChat(){return !!user&&!demo&&navigator.onLine&&!snapshotOnly&&!pending;}
+async function saveChat(){if(canStoreChat()&&!busy)await persist({...state,aiChats:chat.rows});}
+
+async function chatAction(action,id){
+ prepareChat();
+ if(action==='stop'){chat.controller?.abort();return;}
+ if(chat.controller)return;
+ if(action==='new')chat.id=crypto.randomUUID();
+ if(action==='select'&&chat.rows.some(row=>row.id===id))chat.id=id;
+ if(action==='delete'){
+  if(!window.confirm('Excluir esta conversa do histórico?'))return;
+  const saved=state.aiChats?.some(row=>row.id===chat.id);
+  if(saved&&!canStoreChat())return message('Reconecte e sincronize a conta para excluir a conversa salva.');
+  chat.rows=chat.rows.filter(row=>row.id!==chat.id);
+  chat.id=chat.rows[0]?.id??crypto.randomUUID();
+  await saveChat();
+ }
+ if(action==='status'&&aiEndpoint&&user&&!demo){
+  const owner=chat.owner;
+  chat.status='Verificando servidor…';render();
+  const result=await gatewayStatus(aiEndpoint);
+  if(chat.owner!==owner)return;
+  chat.status=result.available?`Servidor disponível · ${result.engine}`:'Servidor indisponível · regras locais';
+ }
+ render();
+}
+
+async function sendChat(form){
+ prepareChat();
+ const question=String(form.get('question')??'').trim();
+ if(!question||question.length>1000||chat.controller)return;
+ if(!chat.rows.some(row=>row.id===chat.id)&&chat.rows.length>=8)return message('Exclua uma conversa antes de iniciar outra.');
+ const owner=chat.owner, id=chat.id, current=state;
+ const consent=!!user&&!demo&&navigator.onLine&&form.get('aiConsent')==='on';
+ const controller=new AbortController();chat.controller=controller;notice='';render();
+ try{
+  const response=await answerQuestion({question,state:current,consent,endpoint:aiEndpoint,signal:controller.signal,
+   metrics:consent&&form.get('aiMetrics')==='on'?profileMetrics(current):undefined,
+   context:consent?priorContext(chat.rows.find(row=>row.id===id)):undefined,
+   getAccessToken:async()=>{const session=assertResult(await supabase.auth.getSession()).session;return session?.user.id===owner?session.access_token:null;}});
+  if(controller.signal.aborted||chatOwner()!==owner||chat.controller!==controller)return;
+  chat.rows=appendExchange(chat.rows,id,question,response);
+  if(response.model)chat.status=`Servidor disponível · ${response.engine}`;
+  else if(response.unavailable)chat.status='Servidor indisponível · regras locais';
+  await saveChat();
+ }catch(error){if(!controller.signal.aborted&&chatOwner()===owner)notice=error.message??'Não foi possível responder.';}
+ finally{if(chat.controller===controller){chat.controller=null;render();document.querySelector('#assistant-form textarea')?.focus();}}
 }
 
 async function syncChecks(discard=false) {
@@ -141,7 +202,11 @@ ${['confirm','otp'].includes(authMode)?'<p>Digite o código numérico enviado po
 }
 function home(){const p=progress();return `<div class="page-heading"><p class="eyebrow">SEU DIA, SUA CONSTRUÇÃO</p><h1>Vamos dar o<br><em>próximo passo${state.name?', '+esc(state.name):''}?</em></h1><p>${esc(motivation(date))}</p></div><div class="dashboard-grid"><section class="panel day-panel"><div class="section-head"><h2>O essencial de hoje</h2><span class="badge">${p.done} DE ${p.total}</span></div>${taskList()}${btn('Ver minha rotina','routine','quiet')}</section><aside><section class="panel gold-panel"><p class="eyebrow">CADA PASSO CONTA</p><div class="big-number">${p.percent}<small>%</small></div><p>do seu dia concluído</p><div class="bar"><i style="width:${p.percent}%"></i></div></section><section class="panel goal-panel"><span class="eyebrow">SEU FOCO ATUAL</span><h2>${esc(state.goal.title)}</h2><p>${state.journey?.track?`${journey(state).completed.length} de 8 cursos concluídos`:`${completedLessons(state).size} de ${state.goal.lessons.length} conteúdos concluídos`}</p><small>Até ${esc(state.goal.deadline)}</small></section></aside></div>`;}
 function routine(){const plan=studyPlan(state);return `<div class="page-heading"><p class="eyebrow">UM DIA DE CADA VEZ</p><h1>Sua <em>rotina.</em></h1><p>Saúde e estudos, no mesmo lugar. Marque uma vez, acompanhe em todo o app.</p></div><div class="section-head"><label>Dia da rotina<input type="date" id="routine-date" value="${date}" max="${accountDay()}"></label><div class="filters" aria-label="Categorias">${[['todos','Tudo'],['saude','Saúde'],['estudos','Estudos']].map(([id,text])=>`<button data-filter="${id}" aria-pressed="${filter===id}">${text}</button>`).join('')}</div></div><section class="panel">${taskList(filter)}</section><div class="two-col"><section class="panel"><h2>Um objetivo, um caminho</h2><p>${esc(state.goal.title)} · ${state.journey?.track?'Trilha Cisco sequencial':plan.remaining+' conteúdos restantes'}</p><p>${state.journey?.track?'Estudos das 10h às 11h nos dias úteis.':plan.overdue?'Prazo vencido. Ajuste o prazo em Perfil.':`${plan.days} dias úteis disponíveis · até ${plan.perDay} conteúdo(s) por dia.`}</p><p class="subtle">${state.journey?.track?'Marcar a meta diária não conclui um curso. Confirme a conclusão na Central de estudos.':'Meta de estudo: 30 min nos dias úteis; 15 min nos três primeiros dias úteis após férias. O conteúdo seguinte aparece quando o anterior é concluído, até a distribuição do dia.'}</p></section><section class="panel"><h2>A vida aconteceu?</h2><p>Revise o impacto antes de aprovar. Não acumulamos treinos ou horas de sono.</p><form id="unexpected-form"><label>O que mudou?<input name="reason" maxlength="180" required placeholder="Um compromisso inesperado"></label><label>Ajuste do estudo<select name="strategy"><option value="extend">Estender o prazo em 1 dia</option><option value="redistribute">Redistribuir no prazo atual</option></select></label><button class="secondary">Revisar ajuste</button></form></section></div>`;}
-function ai(){return `<div class="page-heading"><p class="eyebrow">CLAREZA PARA CONTINUAR</p><h1>Forja <em>IA.</em></h1><p>Planejamento transparente, com você no controle.</p></div><section class="panel assistant-panel"><span class="badge">${aiEndpoint&&user&&!demo?'REGRAS LOCAIS · SERVIDOR OPCIONAL':'REGRAS LOCAIS'}</span><h2>Qual é o seu próximo passo?</h2><p>Posso explicar seu plano de estudo, as férias e as metas de rotina. As respostas não consultam uma base RAG.</p><form id="assistant-form"><label>Sua pergunta<textarea name="question" rows="3" maxlength="1000" required placeholder="Como organizar meus estudos?"></textarea></label>${aiEndpoint&&user&&!demo&&navigator.onLine?`<label class="inline"><input type="checkbox" name="aiConsent"> Enviar apenas minha pergunta ao servidor FORJA (${esc(new URL(aiEndpoint).hostname)}). Evite dados pessoais.</label>`:''}<button class="primary">Consultar meu plano</button></form>${answer?`<article class="answer" aria-live="polite"><p>${esc(answer.text)}</p><small>Regra aplicada: ${esc(answer.rule)}. Fontes externas: nenhuma. Nada foi alterado.</small></article>`:''}</section>`;}
+function ai(){
+ prepareChat();
+ const endpoint=user&&!demo&&navigator.onLine?aiEndpoint:null;
+ return conversationPanel({chats:chat.rows,id:chat.id,running:!!chat.controller,endpoint,persisted:canStoreChat(),status:endpoint?(chat.status??'Servidor configurado · status não verificado'):'Regras locais'});
+}
 function profile(){const plan=studyPlan(state);const history=Object.values(state.checks).filter(x=>x.done).sort((a,b)=>b.date.localeCompare(a.date));return `<div class="page-heading"><p class="eyebrow">SUA JORNADA</p><h1>Feito por <em>você.</em></h1><p>${demo?'Demonstração salva somente neste navegador.':esc(user?.email)}</p></div><div class="two-col"><section class="panel"><h2>Seu objetivo ativo</h2><form id="profile-form"><label>Como quer ser chamado?<input name="name" value="${esc(state.name)}" maxlength="40"></label><label>Objetivo<input name="title" value="${esc(state.goal.title)}" maxlength="80" required></label><label>Prazo<input name="deadline" type="date" value="${esc(state.goal.deadline)}" required></label><label>Conteúdos (um por linha)<textarea name="lessons" rows="5" required>${esc(state.goal.lessons.join('\n'))}</textarea></label><p class="subtle">Mudar o objetivo ou os conteúdos inicia uma nova trilha. O histórico anterior é preservado.</p><button class="primary">Salvar objetivo</button></form><p>${plan.remaining} conteúdos restantes.</p></section><section class="panel"><h2>Descanso também é progresso.</h2><p>${state.vacation?'Você está de férias desde '+esc(state.vacation.start)+'.':'Pause os estudos e treinos quando precisar. Sono e alimentação continuam como lembretes.'}</p>${state.vacation?btn('Planejar meu retorno','return','secondary'):`<form id="vacation-start"><label class="inline"><input type="checkbox" name="pause" value="study" checked> Pausar estudos</label><label class="inline"><input type="checkbox" name="pause" value="workout" checked> Pausar treinos</label><button class="secondary">Ativar férias</button></form>`}<hr><h3>Preferências</h3><label class="inline"><input id="reduce-motion" type="checkbox" ${state.reducedMotion?'checked':''}> Reduzir animações</label><p class="subtle">O fuso da rotina pode ser alterado no calendário.</p><h3>Seus dados</h3><div class="actions">${btn('Exportar JSON','export','secondary')}${btn('Exportar ZIP','export-zip','secondary')}${btn('Exportar CSV','csv','secondary')}${btn('Exportar prazo ICS','ics','secondary')}${btn('Resumo semanal','report','secondary')}${btn('Mural imprimível','print','secondary')}${btn('Atualizar dados','reload','quiet')}</div><details><summary>Importar histórico</summary><form id="history-import"><label>Marcação e sessão de estudo (JSON)<input type="file" name="backup" accept=".json,application/json" required></label><button class="secondary">Revisar importação</button></form></details><p class="subtle">${demo?'Nenhuma conta ou e-mail é criado na demonstração.':'Registros privados no Supabase. Não há anúncios ou envio de perguntas a modelos externos.'}</p>${btn(demo?'Sair da demonstração':'Sair da conta','logout','quiet')}</section></div><section class="panel"><h2>Histórico</h2><div class="history">${state.events.slice().reverse().map(e=>`<p><small>${esc(e.date)} · ${esc(e.type)}</small>${esc(e.detail)}</p>`).join('')}${history.slice(0,60).map(x=>`<p><small>${esc(x.date)} · Concluído</small>${esc(x.title)}</p>`).join('')||'<p>Seu primeiro passo será registrado aqui.</p>'}</div><small>Últimas 60 conclusões nesta tela; exportação contém todo o histórico.</small></section>`;}
 function dialog(){if(!proposal)return '';return `<div class="modal-backdrop"><section role="dialog" aria-modal="true" aria-labelledby="dialog-title" class="panel modal"><h2 id="dialog-title">${proposal.type==='return'?'Seu retorno, sem pressa.':'Revisar imprevisto'}</h2>${proposal.type==='return'?`<p>Retomada gradual nos primeiros três dias úteis para as atividades que foram pausadas.</p><p>Opção de novo prazo: ${esc(proposal.deadline)}. Nenhuma atividade de sono ou treino será recuperada.</p>${proposal.paused.includes('study')?`<label>Como continuar?<select id="return-strategy"><option value="extend">Estender prazo até ${esc(proposal.deadline)}</option><option value="redistribute">Redistribuir conteúdos até ${esc(state.goal.deadline)}</option></select></label>`:''}`:`<p>${esc(proposal.reason)} · ${esc(proposal.timing.time)}, ${proposal.timing.minutes} min</p><p>${proposal.strategy==='extend'?'O prazo de estudo será estendido em 1 dia.':'Os conteúdos serão redistribuídos nos próximos dias úteis.'} O estudo de hoje será pausado. Sono e treino não serão acumulados.</p>`}<div class="actions">${btn('Aprovar ajuste','approve','primary')}${btn('Cancelar','cancel','secondary')}</div></section></div>`;}
 function render(){document.documentElement.classList.toggle('reduce-motion',!!state?.reducedMotion);
@@ -159,8 +224,9 @@ async function reload(){if(demo){state=JSON.parse(localStorage.getItem(demoKey)|
  if(!offline)await rememberRoutine(owner,row).catch(()=>{});
  if(user?.id!==owner)return;
  try{state=replayOffline(state,items);}catch(error){notice=error.message;}}
-async function signout(){if(!demo&&supabase){const owner=user.id,items=await pendingChecks(owner).catch(()=>null);if(!items&&pending)throw Error('Não foi possível verificar a fila local. Tente novamente.');if(items?.length&&!window.confirm('Há alterações pendentes. Descartar a fila e sair da conta?'))return;if(items?.length)await clearChecks(items);await forgetRoutine(owner).catch(()=>{});pending=0;assertResult(await supabase.auth.signOut());}state=null;user=null;certificates={owner:null,rows:[]};answer=null;pending=0;career={};snapshotOnly=false;certificateEdit=null;demo=false;verifiedRecovery=false;authMode='landing';notice='';proposal=null;answer=null;render();}
+async function signout(){if(!demo&&supabase){const owner=user.id,items=await pendingChecks(owner).catch(()=>null);if(!items&&pending)throw Error('Não foi possível verificar a fila local. Tente novamente.');if(items?.length&&!window.confirm('Há alterações pendentes. Descartar a fila e sair da conta?'))return;if(items?.length)await clearChecks(items);await forgetRoutine(owner).catch(()=>{});pending=0;assertResult(await supabase.auth.signOut());}resetChat();state=null;user=null;certificates={owner:null,rows:[]};pending=0;career={};snapshotOnly=false;certificateEdit=null;demo=false;verifiedRecovery=false;authMode='landing';notice='';proposal=null;render();}
 app.addEventListener('click',async e=>{const target=e.target.closest('button');if(!target||busy)return;const action=target.dataset.action;try{
+ if(target.dataset.ai||target.dataset.chat){await chatAction(target.dataset.ai??'select',target.dataset.chat);return;}
  if(target.dataset.diaryEdit&&!demo){const item=state.diary.find(x=>x.id===target.dataset.diaryEdit),form=document.querySelector('#diary-form');for(const name of ['id','date','mood','energy','text'])form.elements[name].value=item[name];form.elements.aiConsent.checked=item.aiConsent;form.elements.text.focus();return;}
  if(target.dataset.diaryDelete&&!demo){if(window.confirm('Excluir definitivamente este registro do diário?'))await persist(deleteDiary(state,target.dataset.diaryDelete));return;}
  if(action==='activate-track'){await persist(activateTrack(state));return;}
@@ -281,20 +347,7 @@ app.addEventListener('submit',async e=>{e.preventDefault();if(busy)return;const 
 
  if(e.target.id==='profile-form'){if(state.journey?.track)return message('A trilha Cisco está ativa. Conclua os cursos na Central de estudos.');const next=structuredClone(state),list=f.get('lessons').split('\n').map(x=>x.trim()).filter(Boolean);if(!list.length||list.length>100)return message('Informe de 1 a 100 conteúdos.');const changed=next.goal.title!==f.get('title')||JSON.stringify(next.goal.lessons)!==JSON.stringify(list);next.name=f.get('name').trim();next.goal={id:changed?crypto.randomUUID():next.goal.id,title:f.get('title').trim(),deadline:f.get('deadline'),lessons:list};await persist(next);return;}
  if(e.target.id==='unexpected-form'){proposal={type:'unexpected',reason:f.get('reason'),strategy:f.get('strategy'),timing:{time:f.get('time'),minutes:Number(f.get('minutes'))}};render();return;}
- if(e.target.id==='assistant-form'){
-  const owner=user?.id,current=state;
-  const consent=!!owner&&!demo&&navigator.onLine&&f.get('aiConsent')==='on';
-  busy=true;
-  if(consent)message('Consultando o servidor experimental…');
-  try {
-   const response=await answerQuestion({question:f.get('question'),state:current,consent,endpoint:aiEndpoint,getAccessToken:async()=>{
-    const session=assertResult(await supabase.auth.getSession()).session;
-    return session?.user.id===owner?session.access_token:null;
-   }});
-   if(user?.id===owner){answer=response;notice='';}
-  } finally {busy=false;render();}
-  return;
- }
+ if(e.target.id==='assistant-form'){await sendChat(f);return;}
  if(e.target.id!=='auth-form'||!supabase)return;
  const mode=authMode;authEmail=String(f.get('email')||authEmail).trim();busy=true;notice='';render();
  try{
@@ -311,7 +364,7 @@ document.addEventListener('keydown',e=>{if(!proposal)return;if(e.key==='Escape')
 window.addEventListener('offline',()=>message('Sem conexão. Marcações do checklist ficam pendentes neste dispositivo.'));
 window.addEventListener('online',()=>{if(user&&!demo)void syncChecks();else message('Conexão restabelecida.');});
 authMode='landing';render();
-if(supabase){supabase.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_IN'&&user&&session?.user.id!==user.id&&!demo){state=null;user=null;certificates={owner:null,rows:[]};answer=null;pending=0;career={};snapshotOnly=false;certificateEdit=null;notice='A conta mudou em outra aba. Entre novamente ou recarregue.';authMode='login';render();}if(event==='SIGNED_OUT'&&!demo){state=null;user=null;certificates={owner:null,rows:[]};answer=null;pending=0;career={};snapshotOnly=false;certificateEdit=null;verifiedRecovery=false;authMode='login';render();}});supabase.auth.getSession().then(async({data,error})=>{if(error)throw error;if(data.session&&!demo){user=data.session.user;await reload();render();}}).catch(e=>message(e.message));}
+if(supabase){supabase.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_IN'&&user&&session?.user.id!==user.id&&!demo){resetChat();state=null;user=null;certificates={owner:null,rows:[]};pending=0;career={};snapshotOnly=false;certificateEdit=null;notice='A conta mudou em outra aba. Entre novamente ou recarregue.';authMode='login';render();}if(event==='SIGNED_OUT'&&!demo){resetChat();state=null;user=null;certificates={owner:null,rows:[]};pending=0;career={};snapshotOnly=false;certificateEdit=null;verifiedRecovery=false;authMode='login';render();}});supabase.auth.getSession().then(async({data,error})=>{if(error)throw error;if(data.session&&!demo){user=data.session.user;await reload();render();}}).catch(e=>message(e.message));}
 if('serviceWorker' in navigator&&import.meta.env.PROD)navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`,{scope:import.meta.env.BASE_URL}).catch(()=>message('Não foi possível ativar o modo instalável neste navegador.'));
 
 function download(content,type,name){const url=URL.createObjectURL(new Blob([content],{type}));const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}

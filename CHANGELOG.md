@@ -1,5 +1,11 @@
 # Alterações
 
+## 0.2.0-alpha.3
+- Conversas FORJA com histórico privado, nova conversa, exclusão, status de conexão e interrupção da geração.
+- O gateway aceita Ollama ou llama.cpp. O DeepSeek R1 Distill 1.5B Q4_K_M foi executado localmente no Windows com autenticação sintética no gateway. O motor local exige chave privada para gerar.
+- Contagens de progresso só são enviadas ao DeepSeek quando selecionadas. Sem um servidor disponível, as regras locais identificam a resposta e o app permanece utilizável.
+- Unidades systemd e preparação isolada sem AVX para Zorin, com limites de recursos. A implantação no notebook ainda aguarda acesso autorizado.
+
 ## 0.2.0-alpha.2
 - Foco offline com fila por conta, resolução de conflitos e sessões idempotentes.
 - Backup ZIP de dados e certificados, além de importação JSON validada de marcações e sessões.
