@@ -25,11 +25,14 @@ test('PostgreSQL: isolamento A/B, anônimo, transferência, escrita e conflito',
  await assert.rejects(db.query('update public.forja_state set version=9 where user_id=$1',[a]),/Invalid state version/);
  const {rows:[certificate]}=await db.query("insert into public.forja_certificates(title,institution,issued_on,file_extension) values ('Curso','Escola','2026-12-01','pdf') returning id,user_id");
  assert.equal(certificate.user_id,a);
+ assert.equal((await db.query("update public.forja_certificates set skills='SQL' returning skills")).rows[0].skills,'SQL');
+ await assert.rejects(db.query("update public.forja_certificates set file_extension='png'"),/permission denied/);
  const path=`${a}/${certificate.id}.pdf`;
  await db.query("insert into storage.objects values ('forja-certificates',$1)",[path]);
  await assert.rejects(db.query("insert into storage.objects values ('forja-certificates',$1)",[`${a}/unregistered.pdf`]),/row-level security/);
  await db.exec(`select set_config('request.jwt.claim.sub','${b}',false);`);
  assert.equal((await db.query('select * from public.forja_certificates')).rows.length,0);
+ assert.equal((await db.query("update public.forja_certificates set title='Não autorizado' returning id")).rows.length,0);
  assert.equal((await db.query('select * from storage.objects')).rows.length,0);
  assert.equal((await db.query('delete from storage.objects returning name')).rows.length,0);
  await assert.rejects(db.query("insert into storage.objects values ('forja-certificates',$1)",[path]),/row-level security/);

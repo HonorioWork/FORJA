@@ -1,6 +1,10 @@
 # Alterações
 
 ## 0.2.0-alpha.1 — em desenvolvimento
+- Edição de dados dos certificados com permissões limitadas aos campos editáveis.
+- Reabertura offline da rotina com cópia mínima por conta e sessão válida.
+- Pausas seletivas, histórico de férias e horário e duração em imprevistos. Resumo semanal fecha na sexta e exclui marcações pausadas.
+- Edição e exclusão de eventos pessoais e feriados nacionais fixos do [calendário federal de 2026](https://legis.sigepe.gov.br/sigepe-bgp-ws-legis/legis-service/download/?id=0026440285-ALPDF%2F2025#page=1), projetados para anos seguintes.
 - Certificados, anexos privados e competências com exportação de resumo profissional.
 - XP calculado no PostgreSQL com histórico, níveis e créditos únicos por atividade, dia, semana ou curso.
 - Fila do checklist para sessões abertas sem conexão, com sincronização ao reconectar e aviso de conflito.

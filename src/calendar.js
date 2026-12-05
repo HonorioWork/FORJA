@@ -22,11 +22,32 @@ export function setCalendarZone(state, zone) {
   return {...state, timeZone};
 }
 
-export function addCalendarEvent(state, fields) {
+function eventFields(fields) {
   const title = String(fields.title ?? '').trim();
   const {date, time, kind} = fields;
   if (!title || title.length > 160 || !validCalendarDate(date) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(time) || !['Compromisso','Entrevista','Feriado'].includes(kind)) throw Error('Revise data, horário e título.');
-  return {...state, calendarEvents:[...(state.calendarEvents??[]),{id:crypto.randomUUID(),title,date,time,kind}]};
+  return {title,date,time,kind};
+}
+
+export function addCalendarEvent(state, fields) {
+  return {...state,calendarEvents:[...(state.calendarEvents??[]),{id:crypto.randomUUID(),...eventFields(fields)}]};
+}
+
+export function editCalendarEvent(state,id,fields) {
+  if(!(state.calendarEvents??[]).some(event=>event.id===id))throw Error('Evento não encontrado.');
+  const values=eventFields(fields);
+  return {...state,calendarEvents:state.calendarEvents.map(event=>event.id===id?{id,...values}:event)};
+}
+
+export function removeCalendarEvent(state,id) {
+  return {...state,calendarEvents:(state.calendarEvents??[]).filter(event=>event.id!==id)};
+}
+
+// Feriados nacionais fixos do calendário federal de 2026, projetados para anos seguintes.
+const fixedHolidays={'01-01':'Confraternização Universal','04-21':'Tiradentes','05-01':'Dia Mundial do Trabalho','09-07':'Independência do Brasil','10-12':'Nossa Senhora Aparecida','11-02':'Finados','11-15':'Proclamação da República','11-20':'Dia Nacional de Zumbi e da Consciência Negra','12-25':'Natal'};
+export function nationalHoliday(date) {
+  if(date>='2026-01-01'&&validCalendarDate(date))return fixedHolidays[date.slice(5)]??null;
+  return null;
 }
 
 export function datesFor(view, date) {
@@ -43,6 +64,8 @@ export function datesFor(view, date) {
 
 export function calendarEntries(state, date, includeRoutine = true) {
   const entries = includeRoutine ? tasksFor(state,date).map(task=>`${task.time} · ${task.title}`) : [];
+  const holiday=nationalHoliday(date);
+  if(holiday)entries.push(`Feriado nacional · ${holiday}`);
   if (state.goal.deadline === date) entries.push(`Prazo · ${state.goal.title}`);
   if (state.vacation?.start === date) entries.push('Início das férias');
   if (state.returnDate === date) entries.push('Retorno das férias');
@@ -53,6 +76,10 @@ export function calendarEntries(state, date, includeRoutine = true) {
 }
 
 const escape = text => String(text).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+function eventForm(date,event=null) {
+  return `<form data-calendar-event="${escape(event?.id)}"><label>Tipo<select name="kind">${['Compromisso','Entrevista','Feriado'].map(kind=>`<option ${event?.kind===kind?'selected':''}>${kind}</option>`).join('')}</select></label><label>Título<input name="title" maxlength="160" required value="${escape(event?.title)}"></label><label>Data<input name="date" type="date" required value="${escape(event?.date??date)}"></label><label>Horário<input name="time" type="time" required value="${escape(event?.time)}"></label><button class="secondary">Salvar evento</button>${event?` <button type="button" class="quiet" data-calendar-delete="${escape(event.id)}">Excluir evento</button>`:''}</form>`;
+}
 
 export function calendarPanel(state, view, date) {
   const days = datesFor(view,date);
@@ -69,6 +96,8 @@ export function calendarPanel(state, view, date) {
   return `<section class="panel"><h2>Calendário</h2>
   <form id="calendar-form"><label>Visualização<select name="view">${Object.entries(calendarViews).map(([id,label])=>`<option value="${id}" ${view===id?'selected':''}>${label}</option>`).join('')}</select></label><label>Data de referência<input type="date" name="date" min="1900-01-01" max="2200-12-31" required value="${escape(date)}"></label><button class="secondary">Mostrar período</button></form>
   <p class="subtle">Dia e semana mostram a rotina prevista. Mês e ano destacam prazos e registros.</p>${content}
-  <details><summary>Adicionar evento</summary><form id="calendar-event-form"><label>Tipo<select name="kind"><option>Compromisso</option><option>Entrevista</option><option>Feriado</option></select></label><label>Título<input name="title" maxlength="160" required></label><label>Data<input name="date" type="date" required value="${escape(date)}"></label><label>Horário<input name="time" type="time" required></label><button class="secondary">Salvar evento</button></form></details>
+  <details><summary>Adicionar evento</summary>${eventForm(date)}</details>
+  ${(state.calendarEvents??[]).filter(event=>event.date>=days[0]&&event.date<=days.at(-1)).map(event=>`<details><summary>Editar ${escape(event.title)}</summary>${eventForm(date,event)}</details>`).join('')}
+  <p class="subtle">Feriados nacionais fixos desde 2026. Datas móveis e locais podem ser adicionadas como eventos.</p>
   <details><summary>Fuso do calendário</summary><form id="calendar-zone-form"><label>Fuso (ex.: America/Sao_Paulo)<input name="zone" maxlength="80" value="${escape(state.timeZone??defaultZone)}" required></label><button class="secondary">Salvar fuso</button></form></details></section>`;
 }

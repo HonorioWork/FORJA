@@ -6,6 +6,10 @@
 - Pasta anterior preservada como cópia de segurança. Nenhum dado remoto alterado.
 
 ## Em execução
+- Próxima revisão de 57e5eed: edição de metadados de certificados aplicada no Supabase e verificada com duas contas sintéticas em transação revertida. A CLI administrativa não tem credencial de acesso; o conector não expõe Auth/SMTP. O cadastro público segue desativado.
+- Rotina offline reabre com sessão local válida e cópia de até 7 dias. A cópia não contém identidade de perfil, diário, certificados, carreira, eventos pessoais nem anotações. Operações de cronômetro sem conexão e teste no navegador autenticado ainda pendentes.
+- Férias com pausa seletiva e histórico; imprevistos com horário e duração; resumo na sexta mais recente exclui marcações de metas pausadas; edição/exclusão de eventos e feriados nacionais fixos desde 2026.
+- Nesta revisão passaram lint, 34 testes, build web e verificação do diff.
 - Autenticação: OTP `Token` reconfirmado na documentação. O projeto correto está acessível no conector de banco, que não configura Auth/SMTP. Nenhuma credencial SMTP autorizada foi encontrada; conta pública continua desativada.
 - Certificados: interface privada e migração aplicada ao Supabase FORJA. Bucket privado, limite de 8 MB, três políticas de arquivo e RLS de metadados verificados. PostgreSQL local testa arquivos A/B; Supabase remoto testa metadados A/B em transação revertida. Falta upload real autenticado.
 - XP: migração aplicada ao Supabase FORJA. A/B e remarcação sem duplicidade verificados em transação revertida. Os registros pessoais são autodeclarados; XP não atesta realização externa. Meta semanal inicial: estudo em cinco dias úteis.
@@ -29,5 +33,5 @@
 
 ## Próximo checkpoint
 - Conferir a compilação Windows do último commit na branch `forja-0.2`. Instalar e verificar o artefato antes de oferecer release candidata.
-- Validar a fila em navegador com conta real e ampliar offline para reabrir o app, sessões e foco. Depois avançar nos demais itens da matriz.
+- Validar reabertura e fila em navegador com conta real e ampliar offline para operações de foco e estudo. Depois avançar nos demais itens da matriz.
 - Ao retomar após limite de uso, continuar deste arquivo e consultar git status, sem recriar o projeto. Não há retomada automática durante interrupção da execução.

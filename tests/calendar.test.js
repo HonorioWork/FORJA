@@ -1,7 +1,18 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {addCalendarEvent,calendarEntries,calendarPanel,datesFor,setCalendarZone,validCalendarDate,zonedDay} from '../src/calendar.js';
+import {addCalendarEvent,editCalendarEvent,removeCalendarEvent,nationalHoliday,calendarEntries,calendarPanel,datesFor,setCalendarZone,validCalendarDate,zonedDay} from '../src/calendar.js';
 import {initialState} from '../src/domain.js';
+
+test('event editing preserves its ID and deletion does not remove federal holidays',()=>{
+  const state=addCalendarEvent(initialState(),{title:'Preparar',kind:'Compromisso',date:'2026-11-20',time:'08:00'});
+  const [{id}]=state.calendarEvents;
+  const edited=editCalendarEvent(state,id,{title:'Entrevista',kind:'Entrevista',date:'2026-11-21',time:'10:00'});
+  assert.equal(edited.calendarEvents[0].id,id);
+  assert.equal(edited.calendarEvents[0].date,'2026-11-21');
+  assert.equal(removeCalendarEvent(edited,id).calendarEvents.length,0);
+  assert.match(nationalHoliday('2026-11-20'),/Consciência Negra/);
+  assert.equal(nationalHoliday('2026-11-21'),null);
+});
 
 test('calendar handles Sunday, year boundaries and leap days',()=>{
   assert.deepEqual(datesFor('week','2027-01-03'),['2026-12-28','2026-12-29','2026-12-30','2026-12-31','2027-01-01','2027-01-02','2027-01-03']);
